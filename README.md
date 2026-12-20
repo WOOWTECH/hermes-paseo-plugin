@@ -78,6 +78,10 @@ Hermes 0.19 的 Web 插件列表只在頁面載入時讀取。從插件頁安裝
 - **配對連結**只會是所選標的的網頁 App（`<網頁 App>/#offer=…`），而且不會寫入任何檔案；舊版留下的 `pairing.private.json` 會在儲存標的時與管理模式啟動時刪除（舊模式不刪）。
 - **回滾到 0.1.4-rc.9**：先用新版停止 r3 daemon，再安裝 rc.9 並以保留的 r2 runtime 啟動，無須下載。從沒儲存標的時保留 rc.9 的連線設定；已使用 Smart 標的時，先切回 Paseo 並完成停止／恢復，確認連結是 `app.paseo.sh` 再回滾。rc.9 不認得 Smart 配對網址；詳見[回滾步驟](docs/operations.zh-TW.md#回滾到-014-rc9)。
 
+## 通知相容性
+
+本版的 Smart 品牌識別與 ACP 對話不代表支援手機推播。固定的 Paseo 0.11.2 runtime 沒有 Smart 原生 App 要求的 `server_info.features.woowtechPush` 與對應 relay sender；只將 Hermes 核心升到 0.23.6，不會增加這項能力。裝置通知偏好另需 `pushNotificationPreferences`；既有 runtime 只有 token 撤銷能力。不要用修改版本字串或單加能力旗標消除更新提示。確切協定、來源與伺服器／手機分開驗收步驟見[通知相容性](docs/notification-compatibility.md)。
+
 ## 在 Hermes 對話調用插件
 
 插件提供 `paseo_status`、`paseo_start`、`paseo_stop`、`paseo_models`、`paseo_chat`、`paseo_continue`。若 profile 已限定工具集，請在 Hermes 工具設定將 `hermes_paseo` 納入需要使用的工具集；插件保留原有白名單，不會改成全部開放。
