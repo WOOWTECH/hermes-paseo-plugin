@@ -90,13 +90,37 @@ Before a deployment, parent acceptance should:
    receipt and tap routing, preserving the existing pairing. Device receipt has
    not been tested here.
 
-This task performed source verification only for this connector. The shared
-cluster1 test venv and extracted core tree lack FastAPI/httpx/cryptography, so
-there is no executed connector-server or device acceptance claim.
+Seven bounded synthetic integration groups passed against the pinned connector
+2.0.4 and Hermes 0.23.6 sources above, using owned loopback fixtures and existing
+read-only dependencies:
+
+1. Immutable source identities and available dependency versions.
+2. Platform registration arguments and hook compatibility with real core types.
+3. Real native loopback HTTP auth, request-time consent and the exact read-only
+   connector router, including setup protocol 2, unpaired status and profile refusals.
+4. A single long synthetic routine delivery through the real delivery router/adapter.
+5. A single long synthetic webhook delivery through the same real delivery path.
+6. Relay acceptance, muted/filtered/skipped outcomes, failed delivery and HTTP 410.
+7. Real completion callbacks and silence suppression, without model execution.
+
+Registration callbacks and Dashboard discovery/enable sets were in-memory fixture
+inputs; native auth/consent middleware, connector handlers and delivery code were
+real. Routine/webhook cases entered the delivery router directly, and completion
+cases invoked recorded real callbacks. A wrong-session-marker negative control
+was rejected by native auth. Existing Omnigent Python dependencies and the core's
+PM YAML package were reused read-only; no dependency environment was installed.
+
+These results do not establish native PluginManager admission/installation, an
+isolated plugin-host subprocess, deployed provider/cookie auth or proxy routing,
+actual scheduler/webhook ingress, encrypted previews or phone receipt. Preview-key
+creation was refused, exercising the content-free fallback. No pairing, new grants,
+real credentials, external notifications or model calls were used. The complete
+official-image dependency environment was not certified. The execution harness
+and receipts remain separate from the plugin's product source.
 
 ## Separate Smart capability audit
 
-Agent Connect 0.1.5-rc.4 candidate uses Paseo 0.11.2 (runtime manifest 0.11.2-r4).
+Agent Connect 0.1.5-rc.4 uses Paseo 0.11.2 (runtime manifest 0.11.2-r4).
 Its Smart patch adds brand identity to `server_info`; it preserves the feature
 flags. Updating Hermes core to 0.23.6 leaves that daemon implementation unchanged.
 Native Woowtech Smart push therefore needs additional integration.
