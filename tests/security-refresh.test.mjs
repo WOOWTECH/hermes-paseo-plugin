@@ -1,0 +1,53 @@
+// The rc.2/rc.3 runtime must remain controllable while its replacement is prepared.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {prepare,status,deactivate} from '../src/runtime.mjs';
+import {processIdentity} from '../src/state.mjs';
+import {priorRuntimeDirectory,pruneUnusedPriorReleases,runtimeDirectory} from '../src/runtime-layout.mjs';
+import {fixture,ownedHome,writeCurrentTree,seedPriorRelease,fakeSupervisor,lifecycleModules,handled,fakeNpm} from './release-fixtures.mjs';
+
+const previousLock='523d451cc096c7ded2e8a92c3107021d48fc6768cdfc543e94b68a134649f240';
+const previousRevision='0.11.2-r3-'+previousLock.slice(0,12);
+function previousRuntime(loc) {
+ const root=path.join(loc.runtimeDir,'releases',previousRevision);
+ writeCurrentTree(root,{modules:lifecycleModules('previous-r3')});
+ fs.writeFileSync(path.join(root,'.hermes-paseo-runtime.json'),JSON.stringify({revision:previousRevision,lockSha256:previousLock}));
+ return root;
+}
+
+test('rc.3 daemon keeps its own control modules and identity through security-runtime preparation and stop',async t=>{
+ const f=fixture();t.after(()=>f.close());const loc=ownedHome(),oldRoot=previousRuntime(loc);
+ fakeNpm(f,{tree:{modules:lifecycleModules('replacement')}});
+ const {child}=await fakeSupervisor(f,loc.paseoHome,{HERMES_PASEO_RUNTIME_REVISION:previousRevision});
+ const files=['config.json','server-id','keys.json'].map(name=>path.join(loc.paseoHome,name));
+ files.push(path.join(loc.stateDir,'connection.json'));
+ const bytes=['{"version":1}','fixture-server-id','fixture-key-material','{"target":"woowtech"}'];
+ files.forEach((file,i)=>fs.writeFileSync(file,bytes[i]));
+ for(const prepared of [false,true]) {
+  if(prepared)assert.equal((await prepare()).installed,true);
+  const shown=await status();
+  assert.equal(shown.daemon.running,true);
+  assert.equal(shown.diagnosticCode,'RESTART_REQUIRED');
+  assert.equal(priorRuntimeDirectory(loc,previousRevision),oldRoot);
+  assert.ok(processIdentity(child.pid));
+  files.forEach((file,i)=>assert.equal(fs.readFileSync(file,'utf8'),bytes[i]));
+ }
+ assert.notEqual(oldRoot,runtimeDirectory(loc));
+ assert.doesNotMatch(handled(loc,'read-by')+handled(loc,'client-by'),/replacement/);
+ await deactivate();assert.equal(handled(loc,'stopped-by'),'previous-r3');
+ assert.equal(fs.existsSync(oldRoot),true);
+});
+
+test('security refresh retains r3 and r2 rollback releases; forged r3 receipts cannot authorize control',t=>{
+ const f=fixture();t.after(()=>f.close());const loc=ownedHome(),r3=previousRuntime(loc);
+ const r2=seedPriorRelease(loc);
+ assert.equal(priorRuntimeDirectory(loc,previousRevision),r3);
+ pruneUnusedPriorReleases(loc);
+ for(const root of [r2.root,r3])assert.equal(fs.existsSync(root),true);
+ fs.writeFileSync(path.join(r3,'.hermes-paseo-runtime.json'),JSON.stringify({revision:previousRevision,lockSha256:'0'.repeat(64)}));
+ assert.equal(priorRuntimeDirectory(loc,previousRevision),null);
+ assert.deepEqual(pruneUnusedPriorReleases(loc),[]);
+ assert.equal(fs.existsSync(r3),true);
+});

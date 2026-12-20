@@ -1,5 +1,7 @@
 # 維運與可重複驗收
 
+
+本次 0.1.5-rc.4 候選版的 runtime pair、r3/r2 保留與回滾步驟以[安全更新審核文件](runtime-security-refresh.md)為準。以下 rc.2/r3 hash 表保留作歷史紀錄，不可當作 rc.4 的允許清單。
 本頁適用 Linux、單一 Hermes profile、受管 Paseo 0.11.2 runtime。先在專用測試服務執行；測試會建立真實模型對話並使用帳號額度。模型名稱以該 Hermes 帳號的實際清單為準。
 
 ## 備份內容與還原範圍

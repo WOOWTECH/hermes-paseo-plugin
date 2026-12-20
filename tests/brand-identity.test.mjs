@@ -185,7 +185,7 @@ test('a stale or damaged helper beside a patched server is rewritten, a damaged 
   assert.equal(brandIdentityPatchReady(root), false);
 });
 
-test('r3 readiness verifies the receipt and CLI/server versions independently of Smart branding', t => {
+test('r4 readiness verifies the receipt and CLI/server versions independently of Smart branding', t => {
   const { root, server, loc } = release(t);
   const cli = path.join(root, 'node_modules/@getpaseo/cli/package.json');
   fs.mkdirSync(path.dirname(cli), { recursive: true });
@@ -197,7 +197,7 @@ test('r3 readiness verifies the receipt and CLI/server versions independently of
   assert.equal(brandIdentityPatchReady(root), false);
   assert.equal(sha(fs.readFileSync(server)), ORIGINAL_BRAND_SERVER_SHA256);
   const lockSha256 = sha(fs.readFileSync(new URL('../runtime/package-lock.json', import.meta.url)));
-  assert.equal(RUNTIME_REVISION,'0.11.2-r3-'+lockSha256.slice(0,12));
+  assert.equal(RUNTIME_REVISION,'0.11.2-r4-'+lockSha256.slice(0,12));
   patchInstalledRuntime(loc);
   assert.equal(brandIdentityPatchReady(root), true);
   assert.equal(runtimeReady(loc), true);

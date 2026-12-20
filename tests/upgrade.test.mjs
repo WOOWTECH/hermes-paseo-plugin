@@ -8,7 +8,7 @@ import {readState,processIdentity,locations} from '../src/state.mjs';
 import {runtimeInUse,runtimeProcessTable} from '../src/runtime-processes.mjs';
 import {PRIOR_RELEASES,RUNTIME_REVISION,runtimeDirectory,runtimeReady,priorRuntimeDirectory,pruneUnusedPriorReleases} from '../src/runtime-layout.mjs';
 import {fixture,ownedHome,seedPriorRelease,seedCurrentRelease,fakeSupervisor,lifecycleModules,handled,fakeNpm} from './release-fixtures.mjs';
-const R2=PRIOR_RELEASES[0].revision,R1=PRIOR_RELEASES[1].revision;
+const R2=PRIOR_RELEASES.find(row=>row.generation==='r2').revision,R1=PRIOR_RELEASES.find(row=>row.generation==='r1').revision;
 
 test('same-version rc9 daemon uses only r2 modules for status/chat/stop, before and after r3 preparation',async t=>{
  const f=fixture();t.after(()=>f.close());const loc=ownedHome();
