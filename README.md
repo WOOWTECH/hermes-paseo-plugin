@@ -1,6 +1,6 @@
 # Hermes Agent Connect
 
-Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。目前版本 **0.1.5-rc.3**。
+Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。此 PR 的候選版本為 **0.1.5-rc.4**（尚未發布）。
 
 公開 repo：<https://github.com/WOOWTECH/hermes-paseo-plugin>。下載不需要 GitHub 帳號或 token。
 
@@ -10,13 +10,15 @@ Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin
 
 完整中文教學：[下載、安裝、部署與測試](docs/install.zh-TW.md)。
 
+**0.1.5-rc.4 候選版：Hermes 0.23.6 與安全 runtime**：保留 Paseo **0.11.2**，僅更新鎖定的 `cross-spawn 7.1.1`、`semver 7.8.6`、`ws 8.23.0`；新 runtime 為 `0.11.2-r4-6ed7631fdc1b`。保留 r3 與 r2 回滾，先準備成功再停止舊服務。主機 launcher 保留原生 `--run-module` 並先載入 `hermes_bootstrap`。兩份 manifest 的完整 hash、CI 與升級契約見[候選版審核文件](docs/runtime-security-refresh.md)。平台需另行審核新 pair 與 adapter，不能繞過既有允許清單。此版不提供 Smart 推播；官方 Hermes Mobile 的通知由另一個 connector 處理，見[通知相容性](docs/notification-compatibility.md)。
+
 **0.1.5-rc.3 介面與教學更新**：選單、頁首捷徑與頁面標題統一為 **Agent Connect**，新增三平台教學入口，並分別顯示外掛版本與 Paseo 底層執行環境版本。既有插件識別、API 路徑、配對身分及儲存的連線標的保留。
 
 **0.1.5-rc.2 安全更新與 runtime 預先準備**：維持 Paseo **0.11.2** 與 Hermes **0.22.5** 的 ACP 設定，僅將兩項相依套件固定為 `hono 4.13.16`、`@hono/node-server 2.1.6`。runtime 改為 `0.11.2-r3-523d451cc096`；先執行 `node bin/control.mjs prepare`，在舊 daemon 持續服務時安裝及驗證新 runtime，確認退出碼 0 且 JSON 的 `installed === true` 後才停止舊 daemon。`prepare` 不改寫設定、不啟停服務、不套品牌補丁。PaaS rollout 依賴 **chart 0.4.10** 的已審核 manifest 允許清單與 prepare-before-stop 流程；chart 0.4.9 會拒絕這份新鎖定檔。rc.2 已於 2026-11-26 發布，PaaS 255、225 已透過實際更新 Job 完成 chart 0.4.10 與 rc.2 部署；255 驗證升級、回復與再升級的同一對話續聊，225 驗證更新後續聊。
 
 0.1.5-rc.1 的連線標的仍是**選擇才生效**：沒有儲存標的時，沿用 rc.9 的 App／relay／CORS 行為、不套品牌補丁。安全 runtime 的安裝獨立於連線標的；Smart 補丁只在啟動明確儲存的 Smart 標的前套用。
 
-安裝前需至少 **1536 MiB 可用空間**；不足時回報 `INSUFFICIENT_DISK`，舊服務不受影響。每次安裝使用私有 npm cache 並清掉；glibc 主機移除不使用的 musl SDK。新版成功啟動後僅清理無程序使用的已知舊 runtime，**一律保留最新前版 r2 供離線回滾**，不因低空間刪掉它。
+安裝前需至少 **1536 MiB 可用空間**；不足時回報 `INSUFFICIENT_DISK`，舊服務不受影響。每次安裝使用私有 npm cache 並清掉；glibc 主機移除不使用的 musl SDK。新版成功啟動後僅清理無程序使用的已知舊 runtime，**一律保留 r3 與 r2 供離線回滾**，不因低空間刪掉它。
 
 目前為公開預覽版本。部署到正式環境前，請在自己的主機完成 Web 安裝／啟用、官方配對及首輪／續聊驗收；各版本的支援範圍與驗收方式見 [實測紀錄](docs/validation.md)。
 
@@ -77,6 +79,10 @@ Hermes 0.19 的 Web 插件列表只在頁面載入時讀取。從插件頁安裝
 - **品牌識別**：Woowtech／Apporo Smart 的網頁 App 要求 daemon 的握手帶有 `brand: {id, name}`。只有選這兩個標的時，插件才會在啟動 daemon 前，以雜湊釘住的小補丁在已安裝的 runtime 內就地修改 daemon 的 `websocket-server.js` 一個檔案並放置一個輔助檔，讓握手帶有所選標的的品牌（補丁內容與驗證見[維運文件](docs/operations.zh-TW.md#品牌識別補丁與升級)）。Paseo 不需要補丁，也不要求補丁：`websocket-server.js` 被改過、讀不到或唯讀，都不會影響預設的 Paseo 啟動；已補丁的 runtime 對 Paseo 保持原樣。已執行的舊 daemon 不會被補丁影響，補丁在下次啟動前才套用。補丁與 `npm ci` 無關：補丁失敗不會讓下一次啟動重新安裝 runtime。
 - **配對連結**只會是所選標的的網頁 App（`<網頁 App>/#offer=…`），而且不會寫入任何檔案；舊版留下的 `pairing.private.json` 會在儲存標的時與管理模式啟動時刪除（舊模式不刪）。
 - **回滾到 0.1.4-rc.9**：先用新版停止 r3 daemon，再安裝 rc.9 並以保留的 r2 runtime 啟動，無須下載。從沒儲存標的時保留 rc.9 的連線設定；已使用 Smart 標的時，先切回 Paseo 並完成停止／恢復，確認連結是 `app.paseo.sh` 再回滾。rc.9 不認得 Smart 配對網址；詳見[回滾步驟](docs/operations.zh-TW.md#回滾到-014-rc9)。
+
+## 通知相容性
+
+本版的 Smart 品牌識別與 ACP 對話不代表支援手機推播。固定的 Paseo 0.11.2 runtime 沒有 Smart 原生 App 要求的 `server_info.features.woowtechPush` 與對應 relay sender；只將 Hermes 核心升到 0.23.6，不會增加這項能力。裝置通知偏好另需 `pushNotificationPreferences`；既有 runtime 只有 token 撤銷能力。不要用修改版本字串或單加能力旗標消除更新提示。確切協定、來源與伺服器／手機分開驗收步驟見[通知相容性](docs/notification-compatibility.md)。
 
 ## 在 Hermes 對話調用插件
 

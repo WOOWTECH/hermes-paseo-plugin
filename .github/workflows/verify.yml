@@ -88,6 +88,26 @@ jobs:
           node --version
           "$BROWSER_DEPS/venv/bin/python" tests/ui-browser.py --react-node-modules "$BROWSER_DEPS/react/node_modules"
 
+  runtime:
+    name: Locked runtime (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.19.0', '26']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install the exact production lock
+        run: npm ci --prefix runtime --omit=dev --no-audit --no-fund
+      - name: Exercise CLI, control imports and refreshed dependencies offline
+        run: timeout 90s node tests/locked-runtime-smoke.mjs
+
   audit:
     # Runs once per event, including manual and weekly runs; no browser matrix
     # duplication and no runtime install, credentials or provider calls.

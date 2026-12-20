@@ -18,10 +18,10 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const helperBytes = fs.readFileSync(new URL('../src/brand-identity.mjs', import.meta.url));
 
 // Runs the frozen upstream payload builder itself, every feature flag included.
-function payload(text, target) {
+function payload(text, target, version = '0.11.2') {
   const method = text.slice(text.indexOf('    buildServerInfoStatusPayload(session) {'), text.indexOf('    createServerInfoMessage(session) {'));
   const object = vm.runInNewContext('({' + method + '})', { WS_PROTOCOL_VERSION: 1, getHostName: () => 'fixture', agentConnectBrand: selectedBrand(target) });
-  const daemon = { serverId: 'srv_fixture', daemonVersion: '0.11.2', daemonRuntimeConfig: {}, serverCapabilities: null, advertiseDaemonStatusRpc: true, advertiseRelayConfig: true };
+  const daemon = { serverId: 'srv_fixture', daemonVersion: version, daemonRuntimeConfig: {}, serverCapabilities: null, advertiseDaemonStatusRpc: true, advertiseRelayConfig: true };
   return object.buildServerInfoStatusPayload.call(daemon, { getPermissions: () => [] });
 }
 // An installed release holding only the server file the patch acts on.
@@ -42,6 +42,22 @@ test('Smart hello regression: the patched server_info names the selected target 
     assert.deepEqual(JSON.parse(JSON.stringify(after.brand)), { id: target.id, name: target.label }, 'the brand is the table row');
     delete after.brand;
     assert.equal(JSON.stringify(after), JSON.stringify(before), 'identity must not change capabilities or permissions');
+  }
+});
+
+test('Smart branding and a newer version label do not implement native push or push preferences', () => {
+  const patched = patchBrandIdentitySource(source);
+  for (const target of ['woowtech', 'apporo']) {
+    // Deliberately change only the fixture's label: capabilities come from implementation,
+    // not a version comparison. Production must continue to report the real Paseo version.
+    for (const version of ['0.11.2', '0.23.6']) {
+      const hello = payload(patched, target, version);
+      assert.equal(hello.version, version);
+      assert.equal(hello.brand.id, target);
+      assert.equal(hello.features.pushTokenRevocation, true);
+      assert.equal(hello.features.woowtechPush, undefined, 'Smart native subscriptions refuse this daemon');
+      assert.equal(hello.features.pushNotificationPreferences, undefined, 'device push preferences need a newer implementation');
+    }
   }
 });
 
@@ -169,7 +185,7 @@ test('a stale or damaged helper beside a patched server is rewritten, a damaged 
   assert.equal(brandIdentityPatchReady(root), false);
 });
 
-test('r3 readiness verifies the receipt and CLI/server versions independently of Smart branding', t => {
+test('r4 readiness verifies the receipt and CLI/server versions independently of Smart branding', t => {
   const { root, server, loc } = release(t);
   const cli = path.join(root, 'node_modules/@getpaseo/cli/package.json');
   fs.mkdirSync(path.dirname(cli), { recursive: true });
@@ -181,7 +197,7 @@ test('r3 readiness verifies the receipt and CLI/server versions independently of
   assert.equal(brandIdentityPatchReady(root), false);
   assert.equal(sha(fs.readFileSync(server)), ORIGINAL_BRAND_SERVER_SHA256);
   const lockSha256 = sha(fs.readFileSync(new URL('../runtime/package-lock.json', import.meta.url)));
-  assert.equal(RUNTIME_REVISION,'0.11.2-r3-'+lockSha256.slice(0,12));
+  assert.equal(RUNTIME_REVISION,'0.11.2-r4-'+lockSha256.slice(0,12));
   patchInstalledRuntime(loc);
   assert.equal(brandIdentityPatchReady(root), true);
   assert.equal(runtimeReady(loc), true);
