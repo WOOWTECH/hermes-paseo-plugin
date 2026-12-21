@@ -64,31 +64,33 @@
           <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span><div><p class="eyebrow">開始之前</p><h2>版本對照與驗證狀態</h2></div></div>
           <div class="table-scroll wrap-cells" tabindex="0" aria-label="元件版本對照"><table><caption>這份教學對應的版本</caption><thead><tr><th>元件</th><th>版本</th><th>備註</th></tr></thead><tbody>
             <tr><td>Hermes 核心</td><td><code>0.23.6</code>（commit <code>a6d60eda</code>）</td><td>三種部署都已是這版。</td></tr>
-            <tr><td>Agent Connect 插件</td><td><code>0.1.5-rc.4</code><br>commit <code>1636226611225372090017deb583e4c3c9607bc8</code></td><td>預覽版（rc）。選單名稱是 Agent Connect，網址路徑是 <code>/paseo</code>。</td></tr>
+            <tr><td>Agent Connect 插件</td><td><code>0.1.5-rc.4</code><br>commit <code>1636226611225372090017deb583e4c3c9607bc8</code></td><td>預覽版（rc）。選單名稱是 Agent Connect，網址路徑是 <code>/paseo</code>。要確認版本，看 Dashboard 的 <b>Plugins</b>（中文介面：<b>外掛管理</b>）頁，會顯示 <code>0.1.5-rc.4</code>。Agent Connect 頁底部目前印的是「Agent Connect 外掛 0.1.5-rc.3」：這是 rc.4 沒有跟著更新的顯示錯誤，下一版修正，不代表裝錯版本。</td></tr>
             <tr><td>Paseo 執行環境</td><td><code>0.11.2</code>，revision <code>0.11.2-r4-6ed7631fdc1b</code></td><td>插件第一次啟用時自己下載，需要至少 1536 MiB 可用空間。</td></tr>
             <tr><td>Podman（Quadlet）</td><td>發行 <code>v0.23.6-quadlet.1</code>，映像 <code>v0.23.6-woow2</code></td><td>映像內含 Agent Connect 主機介面，<strong>不含插件本身</strong>。</td></tr>
             <tr><td>Home Assistant add-on</td><td><code>0.1.18</code>（只有 amd64）</td><td>附有 rc.4 主機介面，插件要自己裝。</td></tr>
             <tr><td>PaaS（K3s）Chart</td><td><code>hermes-agent 0.5.1</code>（appVersion 0.23.6）</td><td>範本 14 目前仍指向 0.5.0；新開的服務<strong>不會預先安裝</strong> Agent Connect 和 Omnigent，也沒有主機介面和自動更新排程，所以服務重啟後 Agent Connect 不會自己啟動（見<a href="#restart">服務重啟之後</a>）。</td></tr>
           </tbody></table></div>
-          <div class="note ok"><strong>2026-12-21 已在新服務上實測過的項目</strong>
-            <p>測試方式：在隔離的測試環境，用平台替範本 14 最小方案組出來的同一組設定，全新開了幾台服務（不是從 PaaS 前台下單，沒有扣點），照會員的路徑操作。</p>
+          <div class="note ok"><strong>已在新服務上實測過的項目（2026-12-21、12-22）</strong>
+            <p>12-21：在隔離的測試環境，用平台替範本 14 最小方案組出來的同一組設定，全新開了幾台服務，照會員的路徑操作。12-22 04:15–05:05：在正式站用<strong>後台指令</strong>下單範本 14 最便宜的 K3s 方案（7 天試用、扣 0 點、真正的對外網址），會員可用條件 8／8 通過（作者實測加非作者重驗），測完已整台刪除。</p>
             <ul>
               <li>Dashboard 登入、匿名呼叫被拒（401）、Gateway 帶金鑰回 200、不帶回 401。</li>
               <li>用 Dashboard 的 <em>Install from GitHub</em> 裝 Agent Connect：裝到 0.1.5-rc.4（預設分支 main，main 是 rc.4 加上只改文件的 commit），啟動後 Paseo 執行環境是 <code>0.11.2-r4-6ed7631fdc1b</code>。</li>
               <li>三個標的（Paseo、Woowtech Smart、Apporo Smart）都拿得到配對連結，relay 驗證也通過。</li>
               <li>服務重啟後的行為（沒有主機介面時不會自己啟動、開 Dashboard 會自動恢復一次），以及剛啟動時 Gateway 可能短暫回 502，見<a href="#restart">服務重啟之後</a>。</li>
+              <li>12-22 正式站試用服務：用 <em>Install from GitHub</em> 裝到 main、三個標的都拿到配對連結、重啟後從 Agent Connect 頁約 1–3 秒自動恢復。</li>
             </ul>
           </div>
           <div class="note warn"><strong>先看這裡：以下項目還沒有驗證</strong>
             <ul>
               <li><strong>手機推播</strong>：rc.4 選 Woowtech／Apporo Smart 時<strong>不支援</strong> Smart 原生推播（固定的 Paseo 0.11.2 沒有 <code>woowtechPush</code>）。官方 Hermes Mobile 的推播是另一個 connector，手機實際收到通知這件事還沒有人測過。</li>
-              <li><strong>從 PaaS 前台實際下單範本 14</strong>再走完整流程，還沒有人做過。上面的實測用的是同一組設定，但沒有經過下單、扣點和正式對外網址。</li>
+              <li><strong>從網站前台下單範本 14、實際扣點</strong>的完整流程還沒做。12-22 的正式站實測是用後台指令下單的試用方案（扣 0 點）。</li>
+              <li><strong>只打開 Dashboard 首頁就觸發自動恢復</strong>：兩次實測都是從 Agent Connect 頁觸發的，首頁這條是依前端原始碼判斷。</li>
               <li><strong>PaaS 方法 A（<code>/console/</code> 網頁終端加 <code>--ref</code>）</strong>：還沒實測，是依 chart 和核心原始碼推出來的步驟。實測過的是方法 B。</li>
               <li><strong>HA 0.1.18 從商店全新安裝</strong>，再用真實瀏覽器經 Ingress 登入並配對，還沒驗收。</li>
               <li><strong>用真實裝置按 Connect 完成配對，再做兩輪對話</strong>：12-21 的實測只拿到配對連結，沒有在裝置上完成配對，也沒有呼叫模型（<code>modelCalls=0</code>）。配對流程和 rc.2／rc.3 時相同，但這個組合還沒走到對話。</li>
               <li><strong>Podman、HA 重啟後自動恢復</strong>：依打包原始碼判斷會自動恢復（見<a href="#restart">服務重啟之後</a>），但這兩個平台本身沒有另外做重啟實測。</li>
-              <li>0.23.6 的 Dashboard Plugins 頁能不能指定 commit，還沒確認。要固定版本就用下面的 CLI 指令。</li>
             </ul>
+            <p><strong>已從 0.23.6 原始碼確認：</strong>Dashboard 的 Plugins 頁<strong>不能指定 commit</strong>，一律裝預設分支（main）。貼 <code>github.com/…/tree/&lt;commit&gt;</code> 網址也一樣會裝預設分支，不能拿來固定版本。要固定版本請用下面的 CLI 指令加 <code>--ref</code>。</p>
           </div>
         </section>
 
@@ -103,7 +105,7 @@
               <li><strong>同一個瀏覽器的兩個分頁</strong><span>一個開 Dashboard，另一個開所選平台。先用一般瀏覽模式；新瀏覽器或無痕視窗通常需要重新配對。</span></li>
             </ul>
           </div>
-          <p>三種部署都一樣：登入 Hermes Dashboard，點頁首或選單的 <b>Agent Connect</b>（網址是 <code>&lt;Dashboard 網址&gt;/paseo</code>）。找不到這個入口，代表插件還沒安裝或還沒啟用，請看下面各部署的說明。外掛版本 <b>0.1.5-rc.4</b> 與底層執行環境 <b>Paseo 0.11.2</b> 是不同的版本號。</p>
+          <p>三種部署都一樣：登入 Hermes Dashboard，點頁首或選單的 <b>Agent Connect</b>（網址是 <code>&lt;Dashboard 網址&gt;/paseo</code>）。找不到這個入口，代表插件還沒安裝或還沒啟用，請看下面各部署的說明。外掛版本 <b>0.1.5-rc.4</b> 與底層執行環境 <b>Paseo 0.11.2</b> 是不同的版本號；外掛版本以 Dashboard 的 <b>Plugins</b>（中文介面：<b>外掛管理</b>）頁為準（Agent Connect 頁底部仍印 rc.3，見<a href="#versions">版本對照</a>）。</p>
           <div class="deploy-grid">
             <div class="card">
               <p class="eyebrow">PODMAN QUADLET</p>
@@ -111,7 +113,7 @@
                 <li>用 <code>HERMES_DASHBOARD_PUBLIC_URL</code> 設定的公開網址開 Dashboard。沒改過時預設是 <code>http://localhost:19119</code>；從別台電腦連時，用 ssh 本機轉發（把主機 loopback 位址 <code>127.0.0.1</code> 的 <code>19119</code> 埠轉到你的電腦）或 tunnel。</li>
                 <li>用帳號 <code>admin</code> 登入。</li>
                 <li>Agent Connect 只接受公開網址的精確 Origin，或另外設定的 <code>HERMES_PASEO_EXTRA_ORIGIN</code>。<code>localhost</code> 和 <code>127.0.0.1</code> 是不同的 Origin。公開網址是 tunnel 時，若要從 ssh 轉發的 loopback 網址開頁面，要把那個 Origin（<code>http</code>、<code>127.0.0.1</code>、埠 <code>19119</code>）設成這個額外 Origin，改完 <code>hermes.env</code> 再執行一次 <code>scripts/install.sh</code>。</li>
-                <li>還沒裝插件時：<b>Plugins</b> → Git URL 填 <code>WOOWTECH/hermes-paseo-plugin</code>。要固定版本，就在主機上執行下面的指令。</li>
+                <li>還沒裝插件時：<b>Plugins</b>（外掛管理）→ <em>Git URL or owner/repo</em>（Git 網址或 owner/repo）填 <code>WOOWTECH/hermes-paseo-plugin</code>。要固定版本，就在主機上執行下面的指令。</li>
               </ol>
               <pre class="cmd"><code>podman exec --user hermes --env HOME=/opt/data --env HERMES_HOME=/opt/data --workdir /opt/data \
   hermes-agent hermes plugins install WOOWTECH/hermes-paseo-plugin \
@@ -124,7 +126,7 @@
                 <li>從 HA 側欄點 <b>Hermes</b>。這個面板只有 HA 管理員看得到。</li>
                 <li>從側欄（Ingress）使用時，管理者要先在 add-on 設定填 <code>paseo_ingress_url</code>，值是瀏覽器開 HA 時用的 Origin，例如 <code>https://ha.example.com</code>，不含路徑。存檔後把 add-on 重啟一次。</li>
                 <li>在 Hermes 裡點 <b>Agent Connect</b>。第一次會下載 runtime，約一分鐘。0.23.6 第一次使用時會自動載入插件後端，通常不必重載 Dashboard。</li>
-                <li>還沒裝插件時：<b>Plugins</b> → <code>WOOWTECH/hermes-paseo-plugin</code>。也可以在 add-on 容器內，以 Hermes 服務帳號執行 <code>hermes plugins install WOOWTECH/hermes-paseo-plugin --ref 1636226611225372090017deb583e4c3c9607bc8 --enable</code>。</li>
+                <li>還沒裝插件時：<b>Plugins</b>（外掛管理）→ <code>WOOWTECH/hermes-paseo-plugin</code>。也可以在 add-on 容器內，以 Hermes 服務帳號執行 <code>hermes plugins install WOOWTECH/hermes-paseo-plugin --ref 1636226611225372090017deb583e4c3c9607bc8 --enable</code>。</li>
               </ol>
               <p class="small">更新既有插件時不要用 <code>--force</code>：要先準備好新 runtime 再停舊 daemon，步驟見 add-on DOCS 的「Agent Connect」一節。</p>
             </div>
@@ -159,10 +161,10 @@
           <div class="card">
             <h3>方法 B（建議）：Dashboard 的 Plugins 頁 <span class="status ok">已在新服務實測</span></h3>
             <ol class="compact-steps">
-              <li><b>Plugins</b> → <em>Install from GitHub / Git URL</em> → 填 <code>WOOWTECH/hermes-paseo-plugin</code>，勾 <em>Enable after install</em>，再按 <b>Install</b>。</li>
-              <li>這個方法裝的是預設分支 main 的最新版，不是固定的 rc.4。main 是 rc.4 加上只改文件的 commit，插件版本顯示 <code>0.1.5-rc.4</code>。</li>
+              <li><b>Plugins</b>（外掛管理）→ <em>Install from GitHub / Git URL</em>（從 GitHub / Git URL 安裝）→ 填 <code>WOOWTECH/hermes-paseo-plugin</code>，勾 <em>Enable after install</em>（安裝後啟用），再按 <b>Install</b>（安裝）。Dashboard 預設是英文介面，切成繁中時看括號裡的名稱。</li>
+              <li>這個方法裝的是預設分支 main 的最新版，不是固定的 rc.4。main 是 rc.4 加上只改文件的 commit，Plugins 頁的插件版本顯示 <code>0.1.5-rc.4</code>（Agent Connect 頁底部會印 rc.3，是已知的顯示錯誤）。</li>
               <li>12-21 在新服務上實測：沒有勾 Force 就裝好並啟用，只附一則「來源不在 Hermes 官方目錄、未經審核」的提醒。實測是用腳本呼叫這個按鈕背後的同一個安裝 API，畫面上的文字以實際看到的為準。</li>
-              <li>如果畫面出現安全掃描的 caution 確認：先核對來源確實是 <code>WOOWTECH/hermes-paseo-plugin</code>，才在<strong>這次全新安裝</strong>勾 <em>Force reinstall</em> 確認後再按 Install。已安裝的插件不要用 Force reinstall 更新。不要關掉全域掃描。</li>
+              <li>如果畫面出現安全掃描的 caution 確認：先核對來源確實是 <code>WOOWTECH/hermes-paseo-plugin</code>，才在<strong>這次全新安裝</strong>勾 <em>Force reinstall</em>（強制重新安裝）確認後再按 Install。已安裝的插件不要用 Force reinstall 更新。不要關掉全域掃描。</li>
               <li>裝好以後重新整理，打開 Agent Connect 頁。第一次會自動準備 Paseo 執行環境，可能要幾分鐘，等到「服務已就緒」。如果一直沒有開始，按 <b>重新啟動／重試</b>。</li>
             </ol>
           </div>
@@ -270,7 +272,7 @@ hermes plugins list</code></pre>
             </ol>
           </article>
 
-          <figure class="instruction-shot"><img src="assets/pairing-controls.png" width="1120" height="821" alt="Agent Connect 實際元件的操作示例：Woowtech Smart 標的選單、停止服務、儲存與產生配對連結的位置" loading="lazy"><figcaption>Agent Connect 實際元件的操作示例，使用隔離測試資料；不包含真實主機或配對邀請。畫面拍攝於 rc.3，所以版本字樣顯示 0.1.5-rc.3；rc.4 的按鈕名稱與位置相同。按「停止服務」並等候停止後，啟動按鈕才會顯示「恢復服務」。以你當前畫面的服務狀態為準。</figcaption></figure>
+          <figure class="instruction-shot"><img src="assets/pairing-controls.png" width="1120" height="821" alt="Agent Connect 實際元件的操作示例：Woowtech Smart 標的選單、停止服務、儲存與產生配對連結的位置" loading="lazy"><figcaption>Agent Connect 實際元件的操作示例，使用隔離測試資料；不包含真實主機或配對邀請。畫面拍攝於 rc.3；rc.4 的按鈕名稱與位置相同，頁面上的版本字樣在 rc.3 和 rc.4 都印 0.1.5-rc.3（rc.4 的已知顯示錯誤）。按「停止服務」並等候停止後，啟動按鈕才會顯示「恢復服務」。以你當前畫面的服務狀態為準。</figcaption></figure>
           <div class="note"><strong>配對連結是臨時授權資料</strong><p>請只在你自己的瀏覽器開啟。回報時不要附完整邀請網址、<code>#offer=</code> 後面的內容、帳號憑證或金鑰。需要截圖時，先遮蔽網址列與配對內容。配對連結不會寫進任何檔案。</p></div>
           <p class="small">如果從來沒有儲存過標的，插件會維持舊模式，沿用 Paseo 原本的設定，不會動 <code>config.json</code>。一旦儲存了任何標的（Paseo 也算），之後每次啟動都會重寫 relay、App 網址和 CORS；第一次改寫前，原檔會備份成 <code>config.json.pre-agent-connect</code>。</p>
         </section>
@@ -315,8 +317,8 @@ hermes plugins list</code></pre>
           <details><summary>邀請開在錯誤的網站、<code>PAIRING_ORIGIN_INVALID</code>／<code>PAIRING_TARGET_MISMATCH</code></summary><p>核對已儲存的平台與網址。有儲存標的時，每次停止再啟動服務都會重寫 App 網址和 relay，所以停止再恢復一次就好；切換標的後重新產生邀請，不要改寫邀請網址的網域。Dashboard 在離開或隱藏分頁後可能清除畫面上的邀請；回來重新產生即可，不需要重裝插件。</p></details>
           <details><summary>Connect 後主機仍離線，或連不上 relay（<code>RELAY_UNVERIFIED</code>）</summary><p>確認頁面沒有「標的已儲存，停止再啟動服務後生效。」的提示，而且目前的標的就是你要的平台。按 <b>重新檢查</b>，再重新產生一次邀請。插件會用一份新邀請從外部繞經 relay 回來驗證，成功的結果超過 24 小時就重查；失敗常見的原因是容器連不到 <code>relay.&lt;標的&gt;:443</code>，請管理者檢查出站網路和該 relay 的狀態。網頁 App 顯示 <em>Host is not connected</em> 時：到 Settings → 該主機 → Overview，確認狀態是 Online，再送出訊息。不要把其他同事正在用的主機反覆重啟。</p></details>
           <details><summary><code>ORIGIN_DENIED</code>／<code>INVALID_DASHBOARD_ORIGIN</code></summary><p><code>ORIGIN_DENIED</code>：瀏覽器網址列的 Origin 不是設定的任何一個。<code>INVALID_DASHBOARD_ORIGIN</code>：設定的公開網址（或額外 Origin）本身不是精確 Origin，例如帶了路徑。Podman 要改 <code>hermes.env</code> 的 <code>HERMES_DASHBOARD_PUBLIC_URL</code> 或 <code>HERMES_PASEO_EXTRA_ORIGIN</code>，再執行 <code>scripts/install.sh</code>；HA 要改 <code>paseo_ingress_url</code> 並重啟 add-on。不要關閉來源驗證。</p></details>
-          <details><summary><code>PAIRING_SECURITY_UNSUPPORTED</code></summary><p>Smart 標的收到要求最低安全模式的邀請，Smart App 回應不了。正常的 rc.4（Paseo 0.11.2）不會發出這種邀請，所以出現這個代碼表示 runtime 可能不是預期的版本。請先改用 Paseo 標的，並把外掛版本和 runtime 版本回報給管理者。見<a href="#protected">Smart 與安全模式</a>。</p></details>
-          <details><summary><code>CONFIG_INCOMPATIBLE</code>／<code>CONFIG_INVALID</code>／<code>CONFIG_CORRUPT</code></summary><p><code>CONFIG_INCOMPATIBLE</code> <strong>不是 Hermes rc.4 會回報的代碼</strong>，它來自使用較新 Paseo（0.17 以後）的 Agent Connect（例如 Pi Agent、code-server）；看到它時，先確認你開的是 Hermes 的頁面，而且外掛版本是 0.1.5-rc.4。<code>CONFIG_INVALID</code>：daemon 的 <code>config.json</code> 有 0.11.2 不接受的欄位，例如 <code>requireProtectedSecurity</code>。<code>CONFIG_CORRUPT</code>：不是合法的 JSON。這兩種都請管理者先備份，再修正那個欄位。不要用清空設定、刪金鑰或刪配對資料的方式繞過這些錯誤。</p></details>
+          <details><summary><code>PAIRING_SECURITY_UNSUPPORTED</code></summary><p>Smart 標的收到要求最低安全模式的邀請，Smart App 回應不了。正常的 rc.4（Paseo 0.11.2）不會發出這種邀請，所以出現這個代碼表示 runtime 可能不是預期的版本。請先改用 Paseo 標的，並把外掛版本（看 Plugins 頁）和 runtime 版本回報給管理者。見<a href="#protected">Smart 與安全模式</a>。</p></details>
+          <details><summary><code>CONFIG_INCOMPATIBLE</code>／<code>CONFIG_INVALID</code>／<code>CONFIG_CORRUPT</code></summary><p><code>CONFIG_INCOMPATIBLE</code> <strong>不是 Hermes rc.4 會回報的代碼</strong>，它來自使用較新 Paseo（0.17 以後）的 Agent Connect（例如 Pi Agent、code-server）；看到它時，先確認你開的是 Hermes 的頁面，而且 Plugins 頁顯示的外掛版本是 0.1.5-rc.4（Agent Connect 頁底部印 rc.3 是已知顯示錯誤，不用理會）。<code>CONFIG_INVALID</code>：daemon 的 <code>config.json</code> 有 0.11.2 不接受的欄位，例如 <code>requireProtectedSecurity</code>。<code>CONFIG_CORRUPT</code>：不是合法的 JSON。這兩種都請管理者先備份，再修正那個欄位。不要用清空設定、刪金鑰或刪配對資料的方式繞過這些錯誤。</p></details>
           <details><summary>No projects yet，或不能建立新對話</summary><p>在平台按 Add project → New directory，父目錄填 <code>/opt/data</code>，建立測試目錄，再於 New workspace 選 project、Hermes、模型及模式。配對成功不會自動建立 project；不確定工作目錄時先向管理者取得正確路徑。</p></details>
           <details><summary>主機可連線，但模型顯示 access_token、登入或 429 錯誤</summary><p>這是模型帳號層的問題。Codex 缺少 access_token 時，請管理者在 Hermes 的模型登入流程重新登入；HTTP 429 可能是限流或額度不足。回報完整錯誤文字與時間，避開任何 token。重新配對主機通常無法解決模型登入或額度問題。</p></details>
           <details><summary>第二輪不記得代碼</summary><p>確認仍在第一輪的同一個 workspace／對話，且首輪已完成，沒有換模型、換主機或另開一段對話。若仍錯誤，記下兩輪回覆與使用模型，標成「續聊未通過」回報，不要把連線成功當成續聊成功。</p></details>
