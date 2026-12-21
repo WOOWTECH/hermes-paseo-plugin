@@ -6,7 +6,7 @@ Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護�
 
 Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin>。每 8 小時從 GitHub 拉取 Git 分支與標籤；Release 說明及附件仍以 GitHub 為準。
 
-同事實測網頁：[Agent Connect 三平台配對與實測手冊](https://hermes-agent-connect-pairing.elmolin47.chatgpt.site/)。涵蓋 Woowtech Smart、Apporo Smart、Paseo 的完整配對、首輪與續聊、切換、問題排查及手動實測回報。
+同事實測網頁：[Agent Connect 配對教學（Hermes 0.23.6／0.1.5-rc.4）](docs/pairing-guide/index.html)。這是 repo 內的靜態網頁，下載 `docs/pairing-guide/` 整個資料夾後用瀏覽器開 `index.html` 即可，不載入外部字型或追蹤程式。涵蓋 Podman、Home Assistant add-on、PaaS 三種部署怎麼打開 Agent Connect，升級到 0.23.6 後要重新登入一次、PaaS 會員自己安裝、服務重啟後的恢復方式，以及 Woowtech Smart、Apporo Smart、Paseo 的完整配對、首輪與續聊、切換、問題排查及手動實測回報。
 
 完整中文教學：[下載、安裝、部署與測試](docs/install.zh-TW.md)。
 
