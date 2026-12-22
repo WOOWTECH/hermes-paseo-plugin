@@ -34,6 +34,7 @@
       `產生時間：${new Date().toLocaleString('zh-TW', { hour12: false })}`,
       `本次平台：${platforms[current].label}`,
       `平台網址：${platforms[current].url}`,
+      `部署方式：${clean('deployment')}`,
       `測試者：${clean('tester') || '未填'}`,
       `主機顯示名稱：${clean('host') || '未填'}`,
       `瀏覽器／裝置：${clean('device') || '未填'}`,
@@ -42,7 +43,7 @@
       '', '手動檢查項目（不代表系統自動驗證）：', ...rows, '',
       `測完最後停留的平台：${clean('finalPlatform')}`,
       `卡住步驟／錯誤／補充：${clean('notes') || '未填'}`, '',
-      '教學版本：2026-11-26 · Agent Connect 外掛 rc.2／rc.3',
+      '教學版本：2026-12-22 · Agent Connect 插件 0.1.5-rc.4 · Hermes 0.23.6',
       '請先移除任何配對邀請、密碼、token 或金鑰，再交付回報。'
     ].join('\n');
   }

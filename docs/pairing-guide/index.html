@@ -5,34 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#6183FC">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="給同事實測的 Agent Connect 配對手冊：Woowtech Smart、Apporo Smart、Paseo。從選擇標的、配對主機到首輪與續聊，附逐項檢查與回報範本。">
-  <title>Agent Connect 三平台配對實測手冊</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@300;400;500;600&family=Poppins:wght@400;500;600;700&family=Yellowtail&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+  <meta name="description" content="Hermes 0.23.6 的 Agent Connect 0.1.5-rc.4 配對教學：Podman、Home Assistant add-on 與 PaaS 三種部署怎麼打開 Agent Connect，升級後重新登入一次、PaaS 會員自己安裝、服務重啟後的恢復方式，以及 Woowtech Smart、Apporo Smart、Paseo 的配對、首輪與續聊、問題排查和實測回報。">
+  <title>Agent Connect 配對教學（Hermes 0.23.6／0.1.5-rc.4）</title>
   <link rel="stylesheet" href="style.css">
   <script src="guide.js" defer></script>
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-host" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="17" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12h9M18 12v3M15 12v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-unlink" viewBox="0 0 24 24"><path d="M15 9l2-2a3.5 3.5 0 0 1 5 5l-2 2M9 15l-2 2a3.5 3.5 0 0 1-5-5l2-2M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
   <a class="skip-link" href="#main">跳到教學內容</a>
   <header class="site-header">
-    <a class="site-name" href="#top"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-server-network"></i></span><span>Agent Connect<small>三平台配對實測手冊</small></span></a>
+    <a class="site-name" href="#top"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-host"/></svg></span><span>Agent Connect<small>Hermes 0.23.6 配對教學</small></span></a>
     <nav aria-label="主要導覽"><a href="#pairing">開始配對</a><a href="#troubleshoot">問題排查</a><a class="button secondary compact" href="#report">實測回報</a></nav>
   </header>
 
   <main id="main">
     <section class="hero wrap" id="top">
       <div class="hero-copy">
-        <p class="eyebrow">HERMES · 同事實測指南</p>
+        <p class="eyebrow">HERMES · AGENT CONNECT · 同事配對教學</p>
         <h1>把你的 Hermes，<br>連到熟悉的平台。</h1>
-        <p class="lead">從選擇連線標的、配對主機，到真正完成一段有記憶的對話。選一個平台，跟著步驟做，再把結果帶回來。</p>
-        <div class="actions"><a class="button primary" href="#prepare">從準備工作開始</a><a class="button secondary" href="#pairing">直接看配對步驟</a></div>
-        <p class="meta">適用 Agent Connect 外掛 0.1.5-rc.2 起 · rc.3 統一介面名稱<br>教學更新：2026-11-26 · 底層 Paseo 0.11.2</p>
+        <p class="lead">按你的部署方式（Podman、Home Assistant、PaaS）打開 Agent Connect 頁，選一個連線標的、產生配對連結，再到該網頁 App 按 Connect，最後完成一段有記憶的對話。</p>
+        <div class="actions"><a class="button primary" href="#versions">先看版本與驗證狀態</a><a class="button secondary" href="#pairing">直接看配對步驟</a></div>
+        <p class="meta">適用 Agent Connect 插件 0.1.5-rc.4 · Hermes 0.23.6 · Paseo 執行環境 0.11.2<br>教學更新：2026-12-22 · 取代 2026-11-26 版（rc.2／rc.3）</p>
       </div>
       <aside class="route-map" aria-label="連線方式示意">
         <span class="script-word" aria-hidden="true">Connect</span>
-        <div class="route-source"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-robot-happy-outline"></i></span><div><strong>你的 Hermes 主機</strong><span>Agent Connect</span></div></div>
+        <div class="route-source"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-host"/></svg></span><div><strong>你的 Hermes 主機</strong><span>Agent Connect</span></div></div>
         <p class="route-caption">選擇一個連線標的</p>
         <div class="route-destinations">
           <a href="#woowtech"><strong>Woowtech Smart</strong><span>smart.woowtech.io</span></a>
@@ -46,13 +55,47 @@
     <div class="content-layout wrap">
       <aside class="toc" aria-label="教學章節">
         <p class="eyebrow">跟著這份順序</p>
-        <nav><a href="#prepare">準備工作</a><a href="#pairing">三平台配對</a><a href="#conversation">首輪與續聊</a><a href="#switch">切換與再次連線</a><a href="#troubleshoot">問題排查</a><a href="#report">整理實測回報</a></nav>
+        <nav><a href="#versions">版本與驗證狀態</a><a href="#prepare">準備與打開頁面</a><a href="#relogin">升級後重新登入</a><a href="#paas-install">PaaS 自己安裝</a><a href="#restart">服務重啟之後</a><a href="#pairing">三平台配對</a><a href="#conversation">首輪與續聊</a><a href="#switch">切換與再次連線</a><a href="#protected">Smart 與安全模式</a><a href="#troubleshoot">問題排查</a><a href="#unpair">解除配對</a><a href="#report">整理實測回報</a></nav>
         <p class="small">這份網頁提供操作說明。勾選結果由你確認，不會自動連接或測試主機。</p>
       </aside>
 
       <div class="article">
+        <section class="section" id="versions">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span><div><p class="eyebrow">開始之前</p><h2>版本對照與驗證狀態</h2></div></div>
+          <div class="table-scroll wrap-cells" tabindex="0" aria-label="元件版本對照"><table><caption>這份教學對應的版本</caption><thead><tr><th>元件</th><th>版本</th><th>備註</th></tr></thead><tbody>
+            <tr><td>Hermes 核心</td><td><code>0.23.6</code>（commit <code>a6d60eda</code>）</td><td>三種部署都已是這版。</td></tr>
+            <tr><td>Agent Connect 插件</td><td><code>0.1.5-rc.4</code><br>commit <code>1636226611225372090017deb583e4c3c9607bc8</code></td><td>預覽版（rc）。選單名稱是 Agent Connect，網址路徑是 <code>/paseo</code>。要確認版本，看 Dashboard 的 <b>Plugins</b>（中文介面：<b>外掛管理</b>）頁，會顯示 <code>0.1.5-rc.4</code>。Agent Connect 頁底部目前印的是「Agent Connect 外掛 0.1.5-rc.3」：這是 rc.4 沒有跟著更新的顯示錯誤，下一版修正，不代表裝錯版本。</td></tr>
+            <tr><td>Paseo 執行環境</td><td><code>0.11.2</code>，revision <code>0.11.2-r4-6ed7631fdc1b</code></td><td>插件第一次啟用時自己下載，需要至少 1536 MiB 可用空間。</td></tr>
+            <tr><td>Podman（Quadlet）</td><td>發行 <code>v0.23.6-quadlet.1</code>，映像 <code>v0.23.6-woow2</code></td><td>映像內含 Agent Connect 主機介面，<strong>不含插件本身</strong>。</td></tr>
+            <tr><td>Home Assistant add-on</td><td><code>0.1.18</code>（只有 amd64）</td><td>附有 rc.4 主機介面，插件要自己裝。</td></tr>
+            <tr><td>PaaS（K3s）Chart</td><td><code>hermes-agent 0.5.1</code>（appVersion 0.23.6）</td><td>範本 14 目前仍指向 0.5.0；新開的服務<strong>不會預先安裝</strong> Agent Connect 和 Omnigent，也沒有主機介面和自動更新排程，所以服務重啟後 Agent Connect 不會自己啟動（見<a href="#restart">服務重啟之後</a>）。</td></tr>
+          </tbody></table></div>
+          <div class="note ok"><strong>已在新服務上實測過的項目（2026-12-21、12-22）</strong>
+            <p>12-21：在隔離的測試環境，用平台替範本 14 最小方案組出來的同一組設定，全新開了幾台服務，照會員的路徑操作。12-22 04:15–05:05：在正式站用<strong>後台指令</strong>下單範本 14 最便宜的 K3s 方案（7 天試用、扣 0 點、真正的對外網址），會員可用條件 8／8 通過（作者實測加非作者重驗），測完已整台刪除。</p>
+            <ul>
+              <li>Dashboard 登入、匿名呼叫被拒（401）、Gateway 帶金鑰回 200、不帶回 401。</li>
+              <li>用 Dashboard 的 <em>Install from GitHub</em> 裝 Agent Connect：裝到 0.1.5-rc.4（預設分支 main，main 是 rc.4 加上只改文件的 commit），啟動後 Paseo 執行環境是 <code>0.11.2-r4-6ed7631fdc1b</code>。</li>
+              <li>三個標的（Paseo、Woowtech Smart、Apporo Smart）都拿得到配對連結，relay 驗證也通過。</li>
+              <li>服務重啟後的行為（沒有主機介面時不會自己啟動、開 Dashboard 會自動恢復一次），以及剛啟動時 Gateway 可能短暫回 502，見<a href="#restart">服務重啟之後</a>。</li>
+              <li>12-22 正式站試用服務：用 <em>Install from GitHub</em> 裝到 main、三個標的都拿到配對連結、重啟後從 Agent Connect 頁約 1–3 秒自動恢復。</li>
+              <li>只打開 Dashboard 首頁就觸發自動恢復：12-22 在開發沙盒（沒有主機介面）實測只開首頁：服務重啟後 daemon 停了 120 秒都沒有自己起來；只打開 Dashboard 首頁 <code>/</code>，2.4 秒後頁面送出啟動（POST /start），當時網址仍是 <code>/</code>，伺服器端的 nginx 存取紀錄也證實了。前提：這次的「已完成首次引導」狀態是直接寫入 <code>onboarding.json</code> 模擬的（真正完成引導要呼叫模型）。還沒完成首次引導時，首頁約 4.5 秒後會被轉到 Agent Connect 頁，恢復一樣會在那裡發生。</li>
+            </ul>
+          </div>
+          <div class="note warn"><strong>先看這裡：以下項目還沒有驗證</strong>
+            <ul>
+              <li><strong>手機推播</strong>：rc.4 選 Woowtech／Apporo Smart 時<strong>不支援</strong> Smart 原生推播（固定的 Paseo 0.11.2 沒有 <code>woowtechPush</code>）。官方 Hermes Mobile 的推播是另一個 connector，手機實際收到通知這件事還沒有人測過。</li>
+              <li><strong>從網站前台下單範本 14、實際扣點</strong>的完整流程還沒做。12-22 的正式站實測是用後台指令下單的試用方案（扣 0 點）。</li>
+              <li><strong>PaaS 方法 A（<code>/console/</code> 網頁終端加 <code>--ref</code>）</strong>：還沒實測，是依 chart 和核心原始碼推出來的步驟。實測過的是方法 B。</li>
+              <li><strong>HA 0.1.18 從商店全新安裝</strong>，再用真實瀏覽器經 Ingress 登入並配對，還沒驗收。</li>
+              <li><strong>用真實裝置按 Connect 完成配對，再做兩輪對話</strong>：12-21 的實測只拿到配對連結，沒有在裝置上完成配對，也沒有呼叫模型（<code>modelCalls=0</code>）。配對流程和 rc.2／rc.3 時相同，但這個組合還沒走到對話。</li>
+              <li><strong>Podman、HA 重啟後自動恢復</strong>：依打包原始碼判斷會自動恢復（見<a href="#restart">服務重啟之後</a>），但這兩個平台本身沒有另外做重啟實測。</li>
+            </ul>
+            <p><strong>已從 0.23.6 原始碼確認：</strong>Dashboard 的 Plugins 頁<strong>不能指定 commit</strong>，一律裝預設分支（main）。貼 <code>github.com/…/tree/&lt;commit&gt;</code> 網址也一樣會裝預設分支，不能拿來固定版本。要固定版本請用下面的 CLI 指令加 <code>--ref</code>。</p>
+          </div>
+        </section>
+
         <section class="section" id="prepare">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-tune-variant"></i></span><div><p class="eyebrow">開始之前</p><h2>先拿到主機與模型的使用資訊</h2></div></div>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-tune"/></svg></span><div><p class="eyebrow">準備工作</p><h2>拿到使用資訊，打開 Agent Connect 頁</h2></div></div>
           <p>三個平台都是用來操作遠端 Hermes 的網頁 App。你需要先有一台可用的 Hermes 主機；直接打開平台首頁，不會自動連上公司的主機。</p>
           <div class="card">
             <ul class="plain-list">
@@ -62,12 +105,127 @@
               <li><strong>同一個瀏覽器的兩個分頁</strong><span>一個開 Dashboard，另一個開所選平台。先用一般瀏覽模式；新瀏覽器或無痕視窗通常需要重新配對。</span></li>
             </ul>
           </div>
-          <div class="note"><strong>介面名稱與版本怎麼看？</strong><p>rc.3 的選單與頁首叫 <b>Agent Connect</b>；rc.2 仍叫 <b>Paseo</b>，但已包含三個平台選項。外掛版本 <b>0.1.5-rc.3</b> 與底層執行環境 <b>Paseo 0.11.2</b> 是不同的版本號。網址仍可能以 <code>/paseo</code> 結尾。</p></div>
-          <details><summary>Dashboard 沒有看到 Agent Connect？</summary><p>先重新整理 Dashboard，確認外掛已安裝並啟用。若仍顯示 Paseo，先進入該頁查看「2. 配對精靈」是否有三個標的。沒有下拉選單、外掛 API 尚未載入或版本仍是 rc.9 時，請管理者確認更新與 Dashboard 重載。只重載 Dashboard 不等於切換連線標的。</p></details>
+          <p>三種部署都一樣：登入 Hermes Dashboard，點頁首或選單的 <b>Agent Connect</b>（網址是 <code>&lt;Dashboard 網址&gt;/paseo</code>）。找不到這個入口，代表插件還沒安裝或還沒啟用，請看下面各部署的說明。外掛版本 <b>0.1.5-rc.4</b> 與底層執行環境 <b>Paseo 0.11.2</b> 是不同的版本號；外掛版本以 Dashboard 的 <b>Plugins</b>（中文介面：<b>外掛管理</b>）頁為準（Agent Connect 頁底部仍印 rc.3，見<a href="#versions">版本對照</a>）。</p>
+          <div class="deploy-grid">
+            <div class="card">
+              <p class="eyebrow">PODMAN QUADLET</p>
+              <ol class="compact-steps">
+                <li>用 <code>HERMES_DASHBOARD_PUBLIC_URL</code> 設定的公開網址開 Dashboard。沒改過時預設是 <code>http://localhost:19119</code>；從別台電腦連時，用 ssh 本機轉發（把主機 loopback 位址 <code>127.0.0.1</code> 的 <code>19119</code> 埠轉到你的電腦）或 tunnel。</li>
+                <li>用帳號 <code>admin</code> 登入。</li>
+                <li>Agent Connect 只接受公開網址的精確 Origin，或另外設定的 <code>HERMES_PASEO_EXTRA_ORIGIN</code>。<code>localhost</code> 和 <code>127.0.0.1</code> 是不同的 Origin。公開網址是 tunnel 時，若要從 ssh 轉發的 loopback 網址開頁面，要把那個 Origin（<code>http</code>、<code>127.0.0.1</code>、埠 <code>19119</code>）設成這個額外 Origin，改完 <code>hermes.env</code> 再執行一次 <code>scripts/install.sh</code>。</li>
+                <li>還沒裝插件時：<b>Plugins</b>（外掛管理）→ <em>Git URL or owner/repo</em>（Git 網址或 owner/repo）填 <code>WOOWTECH/hermes-paseo-plugin</code>。要固定版本，就在主機上執行下面的指令。</li>
+              </ol>
+              <pre class="cmd"><code>podman exec --user hermes --env HOME=/opt/data --env HERMES_HOME=/opt/data --workdir /opt/data \
+  hermes-agent hermes plugins install WOOWTECH/hermes-paseo-plugin \
+  --ref 1636226611225372090017deb583e4c3c9607bc8 --enable</code></pre>
+              <p class="small">容器要能連到 GitHub、npm registry，以及所選標的的 relay 和網頁 App。</p>
+            </div>
+            <div class="card">
+              <p class="eyebrow">HA ADD-ON 0.1.18（INGRESS）</p>
+              <ol class="compact-steps">
+                <li>從 HA 側欄點 <b>Hermes</b>。這個面板只有 HA 管理員看得到。</li>
+                <li>從側欄（Ingress）使用時，管理者要先在 add-on 設定填 <code>paseo_ingress_url</code>，值是瀏覽器開 HA 時用的 Origin，例如 <code>https://ha.example.com</code>，不含路徑。存檔後把 add-on 重啟一次。</li>
+                <li>在 Hermes 裡點 <b>Agent Connect</b>。第一次會下載 runtime，約一分鐘。0.23.6 第一次使用時會自動載入插件後端，通常不必重載 Dashboard。</li>
+                <li>還沒裝插件時：<b>Plugins</b>（外掛管理）→ <code>WOOWTECH/hermes-paseo-plugin</code>。也可以在 add-on 容器內，以 Hermes 服務帳號執行 <code>hermes plugins install WOOWTECH/hermes-paseo-plugin --ref 1636226611225372090017deb583e4c3c9607bc8 --enable</code>。</li>
+              </ol>
+              <p class="small">更新既有插件時不要用 <code>--force</code>：要先準備好新 runtime 再停舊 daemon，步驟見 add-on DOCS 的「Agent Connect」一節。</p>
+            </div>
+            <div class="card">
+              <p class="eyebrow">PAAS K3S 服務</p>
+              <ol class="compact-steps">
+                <li>從 PaaS 前台的服務頁開啟服務網址。根路徑 <code>/</code> 就是 Dashboard 的登入表單。</li>
+                <li>帳號 <code>admin</code>，密碼是平台在服務頁顯示的管理密碼。</li>
+                <li>範本 14 新開的服務<strong>沒有</strong> Agent Connect，要先照 <a href="#paas-install">PaaS 自己安裝</a>裝好。</li>
+                <li>裝好以後，點 <b>Agent Connect</b>（<code>https://&lt;服務網址&gt;/paseo</code>）。</li>
+              </ol>
+              <p class="small">預設的網路政策允許連到公網的 443／80 埠，所以 GitHub、npm 和 relay 都連得到。服務剛開好或剛重啟的前幾十秒，Gateway 可能回 502，等一下再試即可（見<a href="#restart">服務重啟之後</a>）。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="relogin">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-key"/></svg></span><div><p class="eyebrow">從 0.22.5（或更早）升級後</p><h2>正常重新登入一次</h2></div></div>
+          <p>Hermes 0.23.6 改用綁定帳密、可以撤銷的 session，所以<strong>升級前發出的 Dashboard 登入 cookie 會刻意失效</strong>。這是預期行為，不是故障。用原本的帳號和密碼重新登入一次就好。帳號、資料和插件配對都不會被重設。</p>
+          <div class="card">
+            <ul class="plain-list">
+              <li><strong>症狀</strong><span>Agent Connect 頁顯示「Dashboard 登入已過期，請重新整理頁面並登入」（API 回 401）。</span></li>
+              <li><strong>HA 有兩個入口</strong><span>HA 的 Ingress 和區網 Dashboard 是兩個不同的入口，兩邊各要重新登入一次。從 HA add-on 0.1.17 升到 0.1.18 時核心沒換，所以不必重新登入。</span></li>
+              <li><strong>不必做的事</strong><span>不需要換密碼，也不要清掉插件資料。</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="paas-install">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-download"/></svg></span><div><p class="eyebrow">PaaS 會員</p><h2>自己安裝 Agent Connect</h2></div></div>
+          <div class="note"><strong>為什麼要自己裝</strong><p>範本 14 的預設值沒有開主機介面（<code>paseoDashboardControl</code>），也沒有開插件自動更新（<code>paseoAutoUpdate</code>、<code>omnigentAutoUpdate</code>），而且映像裡沒有內建插件。現有服務裡只有管理者手動設定過的才有這些，新服務不會有。</p></div>
+          <div class="card">
+            <h3>方法 B（建議）：Dashboard 的 Plugins 頁 <span class="status ok">已在新服務實測</span></h3>
+            <ol class="compact-steps">
+              <li><b>Plugins</b>（外掛管理）→ <em>Install from GitHub / Git URL</em>（從 GitHub / Git URL 安裝）→ 填 <code>WOOWTECH/hermes-paseo-plugin</code>，勾 <em>Enable after install</em>（安裝後啟用），再按 <b>Install</b>（安裝）。Dashboard 預設是英文介面，切成繁中時看括號裡的名稱。</li>
+              <li>這個方法裝的是預設分支 main 的最新版，不是固定的 rc.4。main 是 rc.4 加上只改文件的 commit，Plugins 頁的插件版本顯示 <code>0.1.5-rc.4</code>（Agent Connect 頁底部會印 rc.3，是已知的顯示錯誤）。</li>
+              <li>12-21 在新服務上實測：沒有勾 Force 就裝好並啟用，只附一則「來源不在 Hermes 官方目錄、未經審核」的提醒。實測是用腳本呼叫這個按鈕背後的同一個安裝 API，畫面上的文字以實際看到的為準。</li>
+              <li>如果畫面出現安全掃描的 caution 確認：先核對來源確實是 <code>WOOWTECH/hermes-paseo-plugin</code>，才在<strong>這次全新安裝</strong>勾 <em>Force reinstall</em>（強制重新安裝）確認後再按 Install。已安裝的插件不要用 Force reinstall 更新。不要關掉全域掃描。</li>
+              <li>裝好以後重新整理，打開 Agent Connect 頁。第一次會自動準備 Paseo 執行環境，可能要幾分鐘，等到「服務已就緒」。如果一直沒有開始，按 <b>重新啟動／重試</b>。</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3>方法 A（固定在 rc.4）：用服務的網頁終端 <span class="status no">尚未實測</span></h3>
+            <p class="small">這個方法是依 chart 和 Hermes 核心原始碼推出來的，還沒在新服務上實際跑過。想固定版本的人可以用；第一次照做請回報結果。不確定時先用方法 B。</p>
+            <ol class="compact-steps">
+              <li>開啟 <code>https://&lt;服務網址&gt;/console/</code>。瀏覽器會要求 Basic 登入：帳號 <code>admin</code>，密碼和 Dashboard 用同一組管理密碼。進去後的身分是 Hermes 服務帳號（uid 10000），家目錄是 <code>/opt/data</code>，就在 agent 容器裡。</li>
+              <li>執行下面的指令。<code>--ref</code> 只接受完整 40 碼的 commit SHA，tag 不行。</li>
+              <li>確認 <code>hermes-paseo</code> 已啟用，再回 Dashboard 重新整理，點 <b>Agent Connect</b>。</li>
+            </ol>
+            <pre class="cmd"><code>hermes plugins install WOOWTECH/hermes-paseo-plugin \
+  --ref 1636226611225372090017deb583e4c3c9607bc8 --enable
+hermes plugins list</code></pre>
+          </div>
+          <div class="card">
+            <h3>新服務的限制（因為沒有主機介面）</h3>
+            <ul class="compact-steps">
+              <li>「重載 Dashboard」按鈕會停用，畫面寫「這台主機尚未配置 Dashboard 重載介面」。0.23.6 通常會在第一次登入後的請求自動掛上插件 API；如果一直顯示「外掛 API 尚未載入」，請找管理者，不要自己繞過。</li>
+              <li>服務重啟後，Agent Connect <strong>不會自己啟動</strong>，手機也連不上。要有已登入的人用瀏覽器打開 Dashboard 的任何一頁，才會自動恢復一次；否則就到 Agent Connect 頁按按鈕。細節見<a href="#restart">服務重啟之後</a>。</li>
+              <li>沒有自動更新排程，日後要手動更新。更新既有 checkout 時不要用 <code>--force</code>。</li>
+              <li>停用或移除插件前，要先在頁面按 <b>停止服務</b>（或在 Hermes 對話執行 <code>/paseo stop</code>），確認 <code>daemon.running=false</code> 後再停用。</li>
+              <li>Omnigent 插件也沒有預先安裝，需要時同樣要自己裝。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="restart">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-restart"/></svg></span><div><p class="eyebrow">服務重啟之後</p><h2>Agent Connect 會不會自己回來</h2></div></div>
+          <p>這裡的「重啟」包括服務重新部署、Pod 被重新排程、主機或容器重開。重啟不會清掉插件、配對資料和 Dashboard 登入（12-21 實測：重啟前的登入 cookie 重啟後仍有效）；差別只在 Agent Connect 的背景服務（Paseo daemon）會不會自己啟動。</p>
+          <div class="table-scroll wrap-cells" tabindex="0" aria-label="各部署重啟後的行為"><table><caption>重啟後的行為</caption><thead><tr><th>部署</th><th>主機介面</th><th>重啟後</th><th>依據</th></tr></thead><tbody>
+            <tr><td>PaaS 範本 14 新開的服務（目前所有新服務）</td><td>沒有</td><td><span class="status no">不會自己啟動</span>有人用瀏覽器開 Dashboard 時自動恢復一次，否則要手動按。</td><td><span class="status ok">已實測</span>12-21 在新服務上重啟三次，每次 daemon 都停著（Agent Connect 頁顯示「服務已中斷」）；用瀏覽器打開 Dashboard 首頁後 2.6 秒自動送出啟動，約 25 秒內回到「服務已就緒」。那台服務還沒完成首次引導，頁面同時被自動轉到 Agent Connect 頁。只開首頁的情況另見下方說明。</td></tr>
+            <tr><td>Podman Quadlet（<code>v0.23.6-quadlet.1</code>）</td><td>有（映像內建）</td><td><span class="status ok">會自己恢復</span>不需要開瀏覽器。</td><td>打包原始碼：Containerfile 把主機介面三個模組和 <code>hermes</code> 入口包裝裝進映像，Dashboard 啟動時會掛上它。同一份主機介面在 PaaS 測試服務上重啟三次，都在 Pod 就緒後約 3 秒自動恢復。Podman 本身沒有另做重啟實測。</td></tr>
+            <tr><td>Home Assistant add-on 0.1.18</td><td>有（映像內建）</td><td><span class="status ok">會自己恢復</span>不需要開瀏覽器。</td><td>打包原始碼：add-on 的 Dockerfile 裝的是同一份主機介面（檔案雜湊相同）。HA 本身沒有另做重啟實測。</td></tr>
+          </tbody></table></div>
+          <p class="small"><strong>規劃中、尚未上線：</strong>chart 0.5.2（PR 送審中、尚未發布）可以直接啟用 chart 內建的主機介面；等範本 14 改用 0.5.2 並啟用它（另案送審）之後，服務重啟就會自動恢復，不必開瀏覽器。在那之前，以本節現在的說法為準。</p>
+          <p class="small">有主機介面的部署，主機介面在 Dashboard 啟動後會持續檢查（約每 5 秒一次）：插件是啟用的、daemon 停著（或還沒初始化）、而且不是會員自己按停止的，就自動啟動 daemon；沒成功時約 30 秒後再試。會員按過「停止服務」的，重啟後維持停止，要自己按「恢復服務」。</p>
+          <div class="card">
+            <h3>沒有主機介面時（PaaS 新服務）怎麼恢復</h3>
+            <p><strong>自動恢復一次</strong>：已登入的會員用瀏覽器打開 Dashboard 的<strong>任何一頁</strong>（不一定要是 Agent Connect 頁，頁首的 Agent Connect 小標示就會觸發），頁面會自動送出一次啟動。12-22 在開發沙盒（沒有主機介面）實測只開首頁：服務重啟後 daemon 停了 120 秒都沒有自己起來；只打開 Dashboard 首頁 <code>/</code>，2.4 秒後頁面送出啟動（POST /start），當時網址仍是 <code>/</code>，伺服器端的 nginx 存取紀錄也證實了。前提：這次的「已完成首次引導」狀態是直接寫入 <code>onboarding.json</code> 模擬的（真正完成引導要呼叫模型）。還沒完成首次引導時，首頁約 4.5 秒後會被轉到 Agent Connect 頁，恢復一樣會在那裡發生。條件：</p>
+            <ul class="compact-steps">
+              <li>要在電腦或手機的<strong>瀏覽器</strong>裡開 Dashboard 網頁。手機上的 Paseo／Smart App 不會觸發，daemon 沒起來時 App 也連不上。</li>
+              <li>分頁要在前景（瀏覽器分頁被隱藏時不會動作）。</li>
+              <li>每次載入頁面只試一次。這次沒成功，頁面不會一直重試；重新整理會再試一次，但更穩的做法是直接按按鈕。</li>
+              <li>如果會員按過 <b>停止服務</b>，代表是刻意停的，頁面不會自動恢復。</li>
+              <li>服務狀態帶有錯誤代碼時不會自動重試，要先依<a href="#troubleshoot">問題排查</a>處理那個錯誤。</li>
+            </ul>
+            <p><strong>手動恢復</strong>：打開 Agent Connect 頁，顯示「已手動停止」就按 <b>恢復服務</b>；顯示「服務已中斷」或一直沒有變成「服務已就緒」，就按 <b>重新啟動／重試</b>，再按 <b>重新檢查</b>。恢復後 daemon 的 server ID 和金鑰都還在，通常不必重新配對。</p>
+          </div>
+          <div class="note"><strong>剛啟動的前幾十秒，Gateway 可能回 502</strong>
+            <p>服務剛開好或剛重啟時，平台會先把服務標成「就緒」，但 Hermes 的 Gateway（<code>/gateway/...</code> 的 API）可能還要再幾秒到幾十秒才開始接受連線，這段時間呼叫會拿到 <strong>502</strong>。12-21 實測：一台全新服務在標成就緒後 5 秒就去呼叫，拿到 502，Gateway 再過約 3 秒才開始接受連線；全新服務第一次開機約 36 秒，之後的重啟約 22–26 秒，節點忙的時候會更久。</p>
+            <ul>
+              <li>做法：等半分鐘到一分鐘再試。重試後正常（帶金鑰回 200、不帶回 401），就不是故障。</li>
+              <li>超過幾分鐘還是 502，才請管理者檢查服務狀態。</li>
+              <li>原因是 PaaS chart 的就緒檢查只經前端代理確認 Dashboard 的健康狀態，沒有等 Gateway；裝不裝主機介面都可能遇到。</li>
+            </ul>
+          </div>
         </section>
 
         <section class="section" id="pairing">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-handshake"></i></span><div><p class="eyebrow">選擇你的平台</p><h2>從 Dashboard 產生配對連結</h2></div></div>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span><div><p class="eyebrow">選擇你的平台</p><h2>從 Dashboard 產生配對連結</h2></div></div>
           <p>選擇下方平台，教學、檢查清單與回報會一起切換。三個平台各自配對；同一條邀請只適用於產生它的標的。</p>
           <div class="platform-tabs" role="tablist" aria-label="選擇配對平台">
             <button type="button" id="tab-woowtech" role="tab" aria-selected="true" aria-controls="woowtech" data-platform="woowtech">Woowtech Smart</button>
@@ -77,79 +235,112 @@
           <noscript><p class="note">目前未啟用 JavaScript，以下會列出三平台完整步驟。互動檢查與回報功能需要 JavaScript。</p></noscript>
 
           <article class="platform-panel" id="woowtech" role="tabpanel" aria-labelledby="tab-woowtech" tabindex="0" data-panel="woowtech">
-            <div class="platform-heading"><div><p class="eyebrow">WOOWTECH SMART</p><h3>配對 Woowtech Smart</h3><p class="platform-domain">https://smart.woowtech.io</p></div><a class="button secondary" href="https://smart.woowtech.io" target="_blank" rel="noopener noreferrer">開啟 Woowtech Smart</a></div>
+            <div class="platform-heading"><div><p class="eyebrow">WOOWTECH SMART</p><h3>配對 Woowtech Smart</h3><p class="platform-domain">https://smart.woowtech.io · relay.woowtech.io:443</p></div><a class="button secondary" href="https://smart.woowtech.io" target="_blank" rel="noopener noreferrer">開啟 Woowtech Smart</a></div>
             <ol class="steps">
-              <li><h4>登入 Hermes Dashboard，開啟 Agent Connect</h4><p>若你看到的選單仍叫 Paseo，進入同一個頁面。確認「1. 安裝與服務」顯示服務已就緒；尚未安裝時等待準備完成，已手動停止時按「恢復服務」。</p></li>
+              <li><h4>登入 Hermes Dashboard，開啟 Agent Connect</h4><p>在「1. 安裝與服務」等到「服務已就緒」。尚未安裝時等待準備完成；顯示「已手動停止」時按 <b>恢復服務</b>；顯示「服務已中斷」時按 <b>重新啟動／重試</b>。</p></li>
               <li><h4>在「2. 配對精靈」選擇 Woowtech Smart</h4><p>展開「連線標的」選單，選 <b>Woowtech Smart</b>，按 <b>儲存連線標的</b>。只在下拉選單選取，還不算儲存。</p></li>
-              <li><h4>停止再恢復服務，讓標的生效</h4><p>若出現「標的已儲存，停止再啟動服務後生效」，先結束進行中的測試對話，按 <b>停止服務</b>，等服務停止，再按 <b>恢復服務</b>。等待服務已就緒且待套用提示消失。如果本來就已套用 Woowtech Smart，無須為配對再重啟。</p></li>
+              <li><h4>停止再恢復服務，讓標的生效</h4><p>若出現「標的已儲存，停止再啟動服務後生效。」，先結束進行中的測試對話，按 <b>停止服務</b>，等服務停止，再按 <b>恢復服務</b>。等待服務已就緒且待套用提示消失。如果本來就已套用 Woowtech Smart，無須為配對再重啟。啟動前插件會在 runtime 套用固定雜湊的品牌補丁。</p></li>
               <li><h4>產生並開啟 Woowtech Smart 配對連結</h4><p>按 <b>產生配對連結</b>，再按 <b>使用配對連結開啟 Woowtech Smart</b>。新分頁的網域應是 <code>smart.woowtech.io</code>。本節上方的「開啟 Woowtech Smart」只開首頁；首次配對請使用 Dashboard 產生的完整連結。</p></li>
               <li><h4>確認主機並按 Connect／連線</h4><p>在 Woowtech Smart 的配對視窗核對主機，再按 <b>Connect</b>（中文介面可能顯示「連線」）。等待視窗關閉，並確認主機出現在列表且可連線。邀請用完後，網址中的配對片段通常會被移除。</p></li>
-              <li><h4>選擇測試 project，建立 Hermes 對話</h4><p>首次使用若顯示 <b>No projects yet</b>，按 <b>Add project</b>，選擇管理者提供的工作目錄。接著用 <b>New workspace</b>／新增工作區，選該 project、<b>Hermes</b>、已授權的模型與管理者指定的權限模式。介面若有 Skip setup，可先略過 App 的額外設定，再選這台主機建立工作區。</p></li>
+              <li><h4>建立 project 與 Hermes 對話</h4><p>顯示 <b>No projects yet</b> 時：按 <b>Add project</b> → <b>New directory</b>，父目錄填 <code>/opt/data</code>，按 <b>Use this parent</b>，再輸入專案目錄名稱並按 Enter（目錄在 Hermes 主機上，不是你的電腦）。接著按 <b>New workspace</b>，依序選 project、<b>Hermes</b>、已登入的模型和 Default 模式（或管理者指定的模式），輸入訊息後按 <b>Create</b>。</p></li>
               <li><h4>完成首輪與記憶續聊，再回報結果</h4><p>照下方「首輪與續聊」傳送兩則測試訊息。看到模型清單或主機已連線，還不能判定模型回覆成功。完成後勾選 Woowtech Smart 的清單並產生回報。</p></li>
             </ol>
           </article>
 
           <article class="platform-panel" id="apporo" role="tabpanel" aria-labelledby="tab-apporo" tabindex="0" data-panel="apporo">
-            <div class="platform-heading"><div><p class="eyebrow">APPORO SMART</p><h3>配對 Apporo Smart</h3><p class="platform-domain">https://smart.apporo.ai</p></div><a class="button secondary" href="https://smart.apporo.ai" target="_blank" rel="noopener noreferrer">開啟 Apporo Smart</a></div>
+            <div class="platform-heading"><div><p class="eyebrow">APPORO SMART</p><h3>配對 Apporo Smart</h3><p class="platform-domain">https://smart.apporo.ai · relay.apporo.ai:443</p></div><a class="button secondary" href="https://smart.apporo.ai" target="_blank" rel="noopener noreferrer">開啟 Apporo Smart</a></div>
             <ol class="steps">
-              <li><h4>登入 Hermes Dashboard，開啟 Agent Connect</h4><p>舊選單可能仍叫 Paseo。先確認「1. 安裝與服務」已就緒；尚在安裝時等待完成，已停止時按「恢復服務」。</p></li>
+              <li><h4>登入 Hermes Dashboard，開啟 Agent Connect</h4><p>先確認「1. 安裝與服務」已就緒；尚在安裝時等待完成，「已手動停止」時按 <b>恢復服務</b>，「服務已中斷」時按 <b>重新啟動／重試</b>。</p></li>
               <li><h4>選擇並儲存 Apporo Smart</h4><p>在「2. 配對精靈」的「連線標的」選 <b>Apporo Smart</b>，按 <b>儲存連線標的</b>。確認沒有「連線標的尚未儲存」的提示。</p></li>
-              <li><h4>停止再恢復，套用新的平台</h4><p>如果顯示待套用，先結束進行中的測試對話，按 <b>停止服務</b>，等停止完成，再按 <b>恢復服務</b>。等待服務已就緒且待套用提示消失。本來已使用 Apporo Smart 時，不必重做切換。</p></li>
+              <li><h4>停止再恢復，套用新的平台</h4><p>如果顯示待套用，先結束進行中的測試對話，按 <b>停止服務</b>，等停止完成，再按 <b>恢復服務</b>。等待服務已就緒且待套用提示消失。本來已使用 Apporo Smart 時，不必重做切換。啟動前插件會在 runtime 套用固定雜湊的品牌補丁。</p></li>
               <li><h4>開啟 Apporo Smart 專用的配對連結</h4><p>按 <b>產生配對連結</b>，接著按 <b>使用配對連結開啟 Apporo Smart</b>。確認新分頁網域為 <code>smart.apporo.ai</code>。Paseo 或 Woowtech Smart 的舊邀請不能拿來做這次配對。</p></li>
               <li><h4>在 Apporo Smart 確認連線</h4><p>核對配對視窗中的主機並按 <b>Connect</b>／<b>連線</b>。等視窗關閉，確認主機可連線。若瀏覽器攔截新分頁，回到 Dashboard 親自點擊產生後的配對按鈕。</p></li>
-              <li><h4>選擇 project、Hermes 與模型</h4><p>若顯示 <b>No projects yet</b>，先 <b>Add project</b> 並選管理者提供的測試目錄。使用 <b>New workspace</b>／新增工作區，選這台主機上的 project、<b>Hermes</b>、可用模型與指定權限模式。若有 Skip setup，可先略過額外設定。</p></li>
+              <li><h4>建立 project，選 Hermes 與模型</h4><p>顯示 <b>No projects yet</b> 時：<b>Add project</b> → <b>New directory</b>，父目錄填 <code>/opt/data</code>，按 <b>Use this parent</b>，輸入專案目錄名稱並按 Enter。再用 <b>New workspace</b> 選這個 project、<b>Hermes</b>、可用模型與 Default（或指定）模式，輸入訊息後按 <b>Create</b>。</p></li>
               <li><h4>實際傳送兩輪訊息</h4><p>使用下方測試提示，確認首輪回覆及同一對話的記憶續聊。再勾選 Apporo Smart 的清單、產生回報；錯誤請記錄發生步驟與文字。</p></li>
             </ol>
           </article>
 
           <article class="platform-panel" id="paseo" role="tabpanel" aria-labelledby="tab-paseo" tabindex="0" data-panel="paseo">
-            <div class="platform-heading"><div><p class="eyebrow">PASEO OFFICIAL</p><h3>配對 Paseo 官方版</h3><p class="platform-domain">https://app.paseo.sh</p></div><a class="button secondary" href="https://app.paseo.sh" target="_blank" rel="noopener noreferrer">開啟 Paseo 官方版</a></div>
+            <div class="platform-heading"><div><p class="eyebrow">PASEO OFFICIAL</p><h3>配對 Paseo 官方版</h3><p class="platform-domain">https://app.paseo.sh · relay.paseo.sh:443</p></div><a class="button secondary" href="https://app.paseo.sh" target="_blank" rel="noopener noreferrer">開啟 Paseo 官方版</a></div>
             <ol class="steps">
-              <li><h4>登入 Hermes Dashboard，進入 Agent Connect</h4><p>rc.2 的入口仍叫 Paseo。確認服務已就緒；已停止時按「恢復服務」，首次準備執行環境時等待完成。</p></li>
-              <li><h4>確認連線標的是 Paseo</h4><p>在「2. 配對精靈」選 <b>Paseo</b> 並按 <b>儲存連線標的</b>。若目前就是沿用原有 Paseo 設定、沒有待套用，也可以直接產生官方配對連結；有自訂 relay 的主機，請先詢問管理者再儲存標的。</p></li>
+              <li><h4>登入 Hermes Dashboard，進入 Agent Connect</h4><p>確認服務已就緒；「已手動停止」時按 <b>恢復服務</b>，「服務已中斷」時按 <b>重新啟動／重試</b>，首次準備執行環境時等待完成。</p></li>
+              <li><h4>確認連線標的是 Paseo</h4><p>在「2. 配對精靈」選 <b>Paseo</b> 並按 <b>儲存連線標的</b>。若目前就是沿用原有 Paseo 設定、沒有待套用，也可以直接產生官方配對連結；有自訂 relay 的主機，請先詢問管理者再儲存標的。Paseo 標的不需要品牌補丁。</p></li>
               <li><h4>從其他平台切回時，先停止再恢復</h4><p>若從 Woowtech Smart 或 Apporo Smart 切回，會顯示待套用。先結束進行中的測試對話，按 <b>停止服務</b>，等停止，再按 <b>恢復服務</b>。等待就緒與待套用提示消失；本來就使用 Paseo 時，無須額外重啟。</p></li>
               <li><h4>產生並開啟官方配對連結</h4><p>按 <b>產生配對連結</b>，再按 <b>使用配對連結開啟 Paseo</b>。確認網域為 <code>app.paseo.sh</code>。單獨開啟官方首頁不會自動連上 Hermes。</p></li>
               <li><h4>確認主機後按 Connect</h4><p>在 Paseo 的配對視窗核對主機，按 <b>Connect</b>／<b>連線</b>。等待完成，確認主機在列表中且可連線。已配對的瀏覽器通常可直接使用既有主機；新瀏覽器則重新配對。</p></li>
-              <li><h4>首次使用先建立 project</h4><p>看到 <b>No projects yet</b> 時，按 <b>Add project</b> 並選指定的測試工作目錄。接著在 <b>New workspace</b> 選 project、<b>Hermes</b>、已登入且可用的模型及指定模式。不要只停在空白主機列表就判定失敗。</p></li>
+              <li><h4>首次使用先建立 project</h4><p>看到 <b>No projects yet</b> 時：<b>Add project</b> → <b>New directory</b>，父目錄填 <code>/opt/data</code>，按 <b>Use this parent</b>，輸入專案目錄名稱並按 Enter。接著在 <b>New workspace</b> 選 project、<b>Hermes</b>、已登入且可用的模型及 Default（或指定）模式，輸入訊息後按 <b>Create</b>。不要只停在空白主機列表就判定失敗。</p></li>
               <li><h4>完成首輪與同一對話續聊</h4><p>使用下方的兩則提示實測。確認模型回覆正確，再勾選 Paseo 的清單並產生回報。首輪成功但新開一段對話不記得代碼，不等同續聊失敗；第二則要送在原對話。</p></li>
             </ol>
           </article>
 
-          <figure class="instruction-shot"><img src="assets/pairing-controls.png" width="1120" height="821" alt="Agent Connect 實際元件的操作示例：Woowtech Smart 標的選單、停止服務、儲存與產生配對連結的位置" loading="lazy"><figcaption>新版 Agent Connect 實際元件的操作示例，使用隔離測試資料；不包含真實主機或配對邀請。按「停止服務」並等候停止後，啟動按鈕才會顯示「恢復服務」。以你當前畫面的服務狀態為準。</figcaption></figure>
-          <div class="note"><strong>配對連結是臨時授權資料</strong><p>請只在你自己的瀏覽器開啟。回報時不要附完整邀請網址、<code>#offer=</code> 後面的內容、帳號憑證或金鑰。需要截圖時，先遮蔽網址列與配對內容。</p></div>
+          <figure class="instruction-shot"><img src="assets/pairing-controls.png" width="1120" height="821" alt="Agent Connect 實際元件的操作示例：Woowtech Smart 標的選單、停止服務、儲存與產生配對連結的位置" loading="lazy"><figcaption>Agent Connect 實際元件的操作示例，使用隔離測試資料；不包含真實主機或配對邀請。畫面拍攝於 rc.3；rc.4 的按鈕名稱與位置相同，頁面上的版本字樣在 rc.3 和 rc.4 都印 0.1.5-rc.3（rc.4 的已知顯示錯誤）。按「停止服務」並等候停止後，啟動按鈕才會顯示「恢復服務」。以你當前畫面的服務狀態為準。</figcaption></figure>
+          <div class="note"><strong>配對連結是臨時授權資料</strong><p>請只在你自己的瀏覽器開啟。回報時不要附完整邀請網址、<code>#offer=</code> 後面的內容、帳號憑證或金鑰。需要截圖時，先遮蔽網址列與配對內容。配對連結不會寫進任何檔案。</p></div>
+          <p class="small">如果從來沒有儲存過標的，插件會維持舊模式，沿用 Paseo 原本的設定，不會動 <code>config.json</code>。一旦儲存了任何標的（Paseo 也算），之後每次啟動都會重寫 relay、App 網址和 CORS；第一次改寫前，原檔會備份成 <code>config.json.pre-agent-connect</code>。</p>
         </section>
 
         <section class="section" id="conversation">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-message-processing-outline"></i></span><div><p class="eyebrow">確認真的能使用</p><h2>首輪回覆，再測同一段對話的記憶</h2></div></div>
-          <p>在平台建立專用測試對話，標題可用「Agent Connect 實測」。使用已授權的模型。這兩輪會消耗模型額度，請依管理者提供的測試範圍執行。</p>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-chat"/></svg></span><div><p class="eyebrow">確認真的能使用</p><h2>首輪回覆，再測同一段對話的記憶</h2></div></div>
+          <p>在平台建立專用測試對話，標題可用「Agent Connect 實測」。使用已授權的模型。這兩輪會消耗模型額度，請依管理者提供的測試範圍執行。主機連上了或看得到模型清單，都還不能算對話成功。</p>
           <div class="prompt-card"><div class="prompt-title"><h3>第一輪：讓模型記住一個代碼</h3><button class="button secondary compact" type="button" data-copy="prompt-first">複製第一輪</button></div><pre id="prompt-first">請記住本次實測代碼 AC-TEST-7426。不要呼叫工具，也不要讀寫檔案。只回覆「已記住 AC-TEST-7426」。</pre><p class="small">預期：收到包含 AC-TEST-7426 的有效回覆。你可把數字換成這次測試專用的代碼；第二輪不要再提供答案。</p></div>
           <div class="prompt-card"><div class="prompt-title"><h3>第二輪：在原對話追問</h3><button class="button secondary compact" type="button" data-copy="prompt-followup">複製第二輪</button></div><pre id="prompt-followup">我上一則請你記住的實測代碼是什麼？只回覆代碼，不要呼叫工具。</pre><p class="small">預期：原對話回覆 AC-TEST-7426（或你改用的代碼）。請勿新開 workspace 或新對話再問。</p></div>
           <div class="card"><h3>再做一次重新整理驗證</h3><p>等兩輪回覆結束後，重新整理平台頁面，回到同一台主機、同一個 workspace／對話。確認主機仍可連線、歷史訊息可見。需要測手機時，用手機瀏覽器另做配對，再找同一主機的既有對話。</p><p>Dashboard 的「4. 真實對話驗收」是另外一種後端測試。按下它可能再消耗模型額度；若任務只要求網頁 App 的兩輪實測，完成上面步驟即可。</p></div>
         </section>
 
         <section class="section" id="switch">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-tune-variant"></i></span><div><p class="eyebrow">換一個平台再測</p><h2>先套用新標的，再產生新的邀請</h2></div></div>
-          <ol class="compact-steps"><li>記下目前平台，確認其他同事沒有正在使用這台主機。</li><li>完成或停止目前的對話，回 Dashboard 選另一個標的，按「儲存連線標的」。</li><li>按「停止服務」，等停止完成，再按「恢復服務」，直到待套用提示消失。</li><li>產生新的配對連結，核對網域，進入新平台按 Connect／連線。</li><li>在新平台選指定的 project、Hermes 與模型，完成該平台的兩輪實測。</li><li>依管理者要求切回原平台，再確認主機可連線，並在回報註明最後停留的平台。</li></ol>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-tune"/></svg></span><div><p class="eyebrow">換一個平台再測</p><h2>先套用新標的，再產生新的邀請</h2></div></div>
+          <ol class="compact-steps"><li>記下目前平台，確認其他同事沒有正在使用這台主機。</li><li>完成或停止目前的對話，回 Dashboard 選另一個標的，按「儲存連線標的」。</li><li>按「停止服務」，等停止完成，再按「恢復服務」，直到待套用提示消失。新標的要等服務重新啟動後才生效。</li><li>產生新的配對連結，核對網域，進入新平台按 Connect／連線。</li><li>在新平台選指定的 project、Hermes 與模型，完成該平台的兩輪實測。</li><li>依管理者要求切回原平台，再確認主機可連線，並在回報註明最後停留的平台。</li></ol>
           <p>切換會保留主機的 server ID 與金鑰。舊平台可能在切換期間顯示離線；切回原平台並恢復服務後，原先配對的瀏覽器通常仍能使用。三個網站的瀏覽器配對資料各自保存，不能假設在 A 配對後，B 也會自動出現主機。</p>
           <div class="table-scroll" tabindex="0" aria-label="平台與對應連線網址"><table><caption>檢查配對連結是否對應所選平台</caption><thead><tr><th>連線標的</th><th>網頁 App</th><th>對應 relay</th></tr></thead><tbody><tr><td>Woowtech Smart</td><td>smart.woowtech.io</td><td>relay.woowtech.io:443</td></tr><tr><td>Apporo Smart</td><td>smart.apporo.ai</td><td>relay.apporo.ai:443</td></tr><tr><td>Paseo</td><td>app.paseo.sh</td><td>relay.paseo.sh:443</td></tr></tbody></table></div>
           <p class="small">一般實測不需要手動填寫 relay、修改設定檔或另設 Paseo 密碼。若主機原本使用自訂 relay，請由管理者決定是否進入標的管理模式。</p>
         </section>
 
+        <section class="section" id="protected">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span><div><p class="eyebrow">Smart 標的與安全模式</p><h2>Hermes 上不用設 <code>requireProtectedSecurity</code></h2></div></div>
+          <div class="card">
+            <ul class="compact-steps">
+              <li>這是較新 Paseo daemon 的設定鍵 <code>daemon.relay.requireProtectedSecurity</code>。從鍵名看，作用是要求 relay 連線使用「受保護」的安全模式（這是依鍵名和程式註解的解讀，沒有另外實測）。</li>
+              <li>在使用 Paseo 0.17.5 的 Agent Connect（例如 code-server、OpenDesign）裡，官方 Paseo 標的設成 <code>true</code>，Smart 標的設成 <code>false</code>，因為 Smart 用戶端要保持相容。</li>
+              <li><strong>Hermes 的 rc.4 從不寫入這個鍵。</strong>它跑的是 Paseo 0.11.2，嚴格的設定檔格式不認得這個欄位，寫進去整份設定都會失效。所以在 Hermes 上<strong>什麼都不用設</strong>。</li>
+              <li>對 Smart 標的來說：Smart 網頁 App 用的是 Paseo 0.10 的 relay 加密，無法回應「要求最低安全模式」的邀請。插件遇到這種邀請會拒絕，回報 <code>PAIRING_SECURITY_UNSUPPORTED</code>。0.11.2 不會發出這種邀請，所以這只是防護。</li>
+              <li>如果在 Hermes 的 <code>daemon/config.json</code> 看到這個鍵（例如有人手動複製了 0.17 的設定），會出現 <code>CONFIG_INVALID</code>。請管理者先停止服務、備份檔案，只刪除這一個鍵，再恢復服務。</li>
+            </ul>
+          </div>
+        </section>
+
         <section class="section" id="troubleshoot">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-information-outline"></i></span><div><p class="eyebrow">先找出卡在哪一層</p><h2>常見狀況與下一步</h2></div></div>
-          <details><summary>只看到 Paseo，沒有 Agent Connect</summary><p>rc.2 已有三平台功能，但入口仍叫 Paseo；rc.3 才統一改名。重新整理後進入該頁，查看「2. 配對精靈 → 連線標的」。如果沒有三個選項，回報外掛版本與畫面，由管理者確認更新與 Dashboard 重載。底層版本 0.11.2 不代表外掛沒有升級。</p></details>
-          <details><summary>儲存後顯示「待套用」，或不能產生連結</summary><p>儲存只記錄選擇。結束目前對話，按「停止服務」，等待停止完成，再按「恢復服務」。只重新整理頁面、重載 Dashboard 或對執行中的服務重複按啟動，不會套用新標的。錯誤代碼可能是 CONFIGURATION_PENDING。</p></details>
-          <details><summary>開了平台首頁，卻沒有看到 Hermes 主機</summary><p>回到 Dashboard，產生配對連結，再按該連結開啟平台，於配對視窗按 Connect／連線。上方平台首頁按鈕不含主機邀請。新瀏覽器、無痕視窗或清除網站資料後，要重新配對。</p></details>
-          <details><summary>邀請開在錯誤的網站，或配對連結消失</summary><p>核對已儲存的平台與網址。切換標的後重新產生邀請，不要改寫邀請網址的網域。Dashboard 在離開或隱藏分頁後可能清除畫面上的邀請；回來重新產生即可，不需要重裝外掛。</p></details>
-          <details><summary>Connect 後主機仍離線，或連不上 relay</summary><p>先在 Dashboard 按「重新檢查」，確認服務已就緒、沒有待套用，且所選標的正確。重新產生邀請再試一次；仍失敗時回報時間、平台、主機顯示名稱與錯誤文字。請管理者檢查相應 relay 與網路，不要把其他同事正在用的主機反覆重啟。</p></details>
-          <details><summary>No projects yet，或不能建立新對話</summary><p>在平台按 Add project，選管理者指定的測試目錄，再於 New workspace 選 project、Hermes、模型及模式。配對成功不會自動建立 project；不確定工作目錄時先向管理者取得正確路徑。</p></details>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span><div><p class="eyebrow">先找出卡在哪一層</p><h2>常見狀況與下一步</h2></div></div>
+          <details><summary>Dashboard 沒有看到 Agent Connect</summary><p>先重新整理 Dashboard，確認插件已安裝並啟用（PaaS 新服務要先照<a href="#paas-install">PaaS 自己安裝</a>裝好）。0.23.6 通常會自動載入插件 API；有主機介面的部署（Podman、HA）可以按 <b>重載 Dashboard</b> → <b>確認重載</b>，PaaS 新服務請找管理者。只重載 Dashboard 不等於切換連線標的。</p></details>
+          <details><summary>daemon 沒有在跑（已停止、<code>DAEMON_UNREACHABLE</code>）</summary><p>按 <b>恢復服務</b> 或 <b>重新啟動／重試</b>，再按 <b>重新檢查</b>。也可以在 Hermes 對話用 <code>/paseo status</code> 看 <code>daemon.running</code>。沒有主機介面的 PaaS 新服務在重啟後不會自己啟動：要等已登入的人用瀏覽器打開 Dashboard 任何一頁，頁面才會自動恢復一次（手機 App 不會觸發；按過停止服務的不會自動恢復），見<a href="#restart">服務重啟之後</a>。<code>INSUFFICIENT_DISK</code>：至少要 1536 MiB 可用空間；空間不足時舊服務不受影響。<code>RESTART_REQUIRED</code>：插件更新後，舊 daemon 還在跑，要停止再恢復才會換成新版。</p></details>
+          <details><summary>Gateway 回 502（服務剛開好或剛重啟）</summary><p>服務剛啟動的前幾十秒，Gateway 可能還沒開始接受連線，會短暫回 502。等半分鐘到一分鐘再試；重試後帶金鑰回 200、不帶回 401 就是正常。超過幾分鐘仍是 502，才請管理者檢查服務。</p></details>
+          <details><summary>「Dashboard 登入已過期」、401</summary><p>從 0.22.5 或更早升級到 0.23.6 後，舊的登入 cookie 會刻意失效。用原本的帳號密碼重新登入一次，見<a href="#relogin">升級後重新登入</a>。</p></details>
+          <details><summary>儲存後顯示「待套用」，或不能產生連結（<code>CONFIGURATION_PENDING</code>）</summary><p>儲存只記錄選擇。結束目前對話，按「停止服務」，等待停止完成，再按「恢復服務」。只重新整理頁面、重載 Dashboard 或對執行中的服務重複按啟動，不會套用新標的。</p></details>
+          <details><summary>開了平台首頁，卻沒有看到 Hermes 主機</summary><p>回到 Dashboard，產生配對連結，再按該連結開啟平台，於配對視窗按 Connect／連線。平台首頁按鈕不含主機邀請。新瀏覽器、無痕視窗或清除網站資料後，要重新配對。</p></details>
+          <details><summary>邀請開在錯誤的網站、<code>PAIRING_ORIGIN_INVALID</code>／<code>PAIRING_TARGET_MISMATCH</code></summary><p>核對已儲存的平台與網址。有儲存標的時，每次停止再啟動服務都會重寫 App 網址和 relay，所以停止再恢復一次就好；切換標的後重新產生邀請，不要改寫邀請網址的網域。Dashboard 在離開或隱藏分頁後可能清除畫面上的邀請；回來重新產生即可，不需要重裝插件。</p></details>
+          <details><summary>Connect 後主機仍離線，或連不上 relay（<code>RELAY_UNVERIFIED</code>）</summary><p>確認頁面沒有「標的已儲存，停止再啟動服務後生效。」的提示，而且目前的標的就是你要的平台。按 <b>重新檢查</b>，再重新產生一次邀請。插件會用一份新邀請從外部繞經 relay 回來驗證，成功的結果超過 24 小時就重查；失敗常見的原因是容器連不到 <code>relay.&lt;標的&gt;:443</code>，請管理者檢查出站網路和該 relay 的狀態。網頁 App 顯示 <em>Host is not connected</em> 時：到 Settings → 該主機 → Overview，確認狀態是 Online，再送出訊息。不要把其他同事正在用的主機反覆重啟。</p></details>
+          <details><summary><code>ORIGIN_DENIED</code>／<code>INVALID_DASHBOARD_ORIGIN</code></summary><p><code>ORIGIN_DENIED</code>：瀏覽器網址列的 Origin 不是設定的任何一個。<code>INVALID_DASHBOARD_ORIGIN</code>：設定的公開網址（或額外 Origin）本身不是精確 Origin，例如帶了路徑。Podman 要改 <code>hermes.env</code> 的 <code>HERMES_DASHBOARD_PUBLIC_URL</code> 或 <code>HERMES_PASEO_EXTRA_ORIGIN</code>，再執行 <code>scripts/install.sh</code>；HA 要改 <code>paseo_ingress_url</code> 並重啟 add-on。不要關閉來源驗證。</p></details>
+          <details><summary><code>PAIRING_SECURITY_UNSUPPORTED</code></summary><p>Smart 標的收到要求最低安全模式的邀請，Smart App 回應不了。正常的 rc.4（Paseo 0.11.2）不會發出這種邀請，所以出現這個代碼表示 runtime 可能不是預期的版本。請先改用 Paseo 標的，並把外掛版本（看 Plugins 頁）和 runtime 版本回報給管理者。見<a href="#protected">Smart 與安全模式</a>。</p></details>
+          <details><summary><code>CONFIG_INCOMPATIBLE</code>／<code>CONFIG_INVALID</code>／<code>CONFIG_CORRUPT</code></summary><p><code>CONFIG_INCOMPATIBLE</code> <strong>不是 Hermes rc.4 會回報的代碼</strong>，它來自使用較新 Paseo（0.17 以後）的 Agent Connect（例如 Pi Agent、code-server）；看到它時，先確認你開的是 Hermes 的頁面，而且 Plugins 頁顯示的外掛版本是 0.1.5-rc.4（Agent Connect 頁底部印 rc.3 是已知顯示錯誤，不用理會）。<code>CONFIG_INVALID</code>：daemon 的 <code>config.json</code> 有 0.11.2 不接受的欄位，例如 <code>requireProtectedSecurity</code>。<code>CONFIG_CORRUPT</code>：不是合法的 JSON。這兩種都請管理者先備份，再修正那個欄位。不要用清空設定、刪金鑰或刪配對資料的方式繞過這些錯誤。</p></details>
+          <details><summary>No projects yet，或不能建立新對話</summary><p>在平台按 Add project → New directory，父目錄填 <code>/opt/data</code>，建立測試目錄，再於 New workspace 選 project、Hermes、模型及模式。配對成功不會自動建立 project；不確定工作目錄時先向管理者取得正確路徑。</p></details>
           <details><summary>主機可連線，但模型顯示 access_token、登入或 429 錯誤</summary><p>這是模型帳號層的問題。Codex 缺少 access_token 時，請管理者在 Hermes 的模型登入流程重新登入；HTTP 429 可能是限流或額度不足。回報完整錯誤文字與時間，避開任何 token。重新配對主機通常無法解決模型登入或額度問題。</p></details>
           <details><summary>第二輪不記得代碼</summary><p>確認仍在第一輪的同一個 workspace／對話，且首輪已完成，沒有換模型、換主機或另開一段對話。若仍錯誤，記下兩輪回覆與使用模型，標成「續聊未通過」回報，不要把連線成功當成續聊成功。</p></details>
           <details><summary>顯示品牌補丁、設定備份或磁碟空間錯誤</summary><p>BRAND_IDENTITY_SOURCE_MISMATCH、BRAND_IDENTITY_PATCH_MISMATCH、CONFIG_BACKUP_FAILED、INSUFFICIENT_DISK 等代碼需要管理者處理。記下代碼與操作步驟。若管理者要求先回復服務，可選回 Paseo、儲存、停止再恢復；不要自行刪除 runtime、金鑰或設定備份。</p></details>
         </section>
 
+        <section class="section" id="unpair">
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-unlink"/></svg></span><div><p class="eyebrow">解除配對與撤銷</p><h2>現在做得到的事，以及效果</h2></div></div>
+          <div class="note warn"><strong>rc.4 沒有「撤銷單一已配對裝置」或「更換 daemon 金鑰」的功能</strong><p>下面列的是現在做得到的事和它們的效果。需要徹底撤銷時請找管理者；不要自己刪金鑰或 runtime。</p></div>
+          <div class="table-scroll wrap-cells" tabindex="0" aria-label="解除配對的做法與效果"><table><caption>解除配對的做法與效果</caption><thead><tr><th>你想做的事</th><th>做法</th><th>效果</th></tr></thead><tbody>
+            <tr><td>讓還沒用掉的配對連結失效</td><td>切換連線標的，再停止、恢復服務</td><td>舊標的的配對連結和 relay 驗證結果都會作廢。<span class="status no">已配對的裝置不會被撤銷</span>切回原標的後仍然可以用。</td></tr>
+            <tr><td>暫時切斷所有裝置</td><td><b>停止服務</b> 或 <code>/paseo stop</code></td><td>daemon 停止，裝置都會離線。配對和對話資料會保留，按「恢復服務」就回來。</td></tr>
+            <tr><td>移除插件</td><td>Plugins 頁 Disable 或刪除（有主機介面的部署會先停 daemon）；沒有主機介面時，先 <code>/paseo stop</code> 並確認 <code>daemon.running=false</code></td><td><code>plugin-data/hermes-paseo/</code> 會保留，<span class="status no">重新安裝會沿用原本的配對身分</span></td></tr>
+            <tr><td>回到「沒選過標的」的舊模式</td><td>停止服務後，用 <code>cp -p config.json.pre-agent-connect config.json</code> 還原，再刪掉 <code>connection.json</code>，然後恢復服務</td><td>插件不再改寫 relay 和 App 網址。這不等於撤銷裝置。</td></tr>
+            <tr><td>撤銷某一台已配對裝置</td><td>—</td><td><span class="status bad">rc.4 插件沒有這項功能</span>網頁 App 端能不能移除主機，未查證。</td></tr>
+          </tbody></table></div>
+          <p class="small">切換標的或重啟時，daemon 的 server ID 和金鑰都會保留，所以在 A 平台配對過的瀏覽器，切回 A 之後通常不必重新配對。三個網站各自保存自己的瀏覽器配對資料。</p>
+        </section>
+
         <section class="section" id="report">
-          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><i class="mdi mdi-check-circle"></i></span><div><p class="eyebrow">把結果帶回團隊</p><h2><span data-current-platform>Woowtech Smart</span> 實測回報</h2></div></div>
+          <div class="section-heading"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span><div><p class="eyebrow">把結果帶回團隊</p><h2><span data-current-platform>Woowtech Smart</span> 實測回報</h2></div></div>
           <p>每個平台各有一份勾選進度。只勾選你實際確認的項目；完成數是手動紀錄，不是系統自動判定通過。表單與回報不會傳送到伺服器。</p>
           <div class="card checklist-card">
             <div class="progress-heading"><strong>本平台的手動檢查</strong><span id="check-count" aria-live="polite">0 / 6 已確認</span></div>
@@ -166,6 +357,7 @@
           </div>
           <form id="report-form" class="report-form">
             <div class="form-grid"><label>測試者／代號<input name="tester" maxlength="80" autocomplete="off" placeholder="例如：QA-A"></label><label>主機顯示名稱<input name="host" maxlength="120" autocomplete="off" placeholder="填名稱，不貼配對連結"></label><label>瀏覽器／裝置<input name="device" maxlength="120" autocomplete="off" placeholder="例如：Chrome／Windows"></label><label>實際使用的模型<input name="model" maxlength="120" autocomplete="off" placeholder="填完整模型名稱"></label></div>
+            <label>部署方式<select name="deployment"><option value="未填">未填</option><option>Podman Quadlet</option><option>Home Assistant add-on</option><option>PaaS K3s 服務</option></select></label>
             <label>結果判定<select name="verdict"><option value="尚未完成">尚未完成</option><option value="通過">通過</option><option value="未通過">未通過</option><option value="受模型登入／額度阻塞">受模型登入／額度阻塞</option></select></label>
             <label>卡住步驟、錯誤文字或補充<textarea name="notes" rows="4" maxlength="2500" placeholder="例如：Apporo Smart，配對步驟 5，Connect 後顯示……。請勿貼邀請、密碼或 token。"></textarea></label>
             <label>測完最後停留的平台<select name="finalPlatform"><option value="未變更／同本次平台">未變更／同本次平台</option><option>Woowtech Smart</option><option>Apporo Smart</option><option>Paseo</option><option value="服務已停止">服務已停止</option></select></label>
@@ -176,7 +368,7 @@
           <p class="small">填完後複製或下載，透過團隊既有的回報管道交給管理者。這份網頁不會替你送出訊息，也不會要求輸入 Dashboard 密碼。</p>
         </section>
 
-        <footer class="article-footer"><p>Agent Connect 配對實測手冊 · 2026-11-26</p><p>操作名稱可能隨 App 語系與版本略有差異；以畫面中的配對、project 與 workspace 功能為準。</p><a href="https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/operations.zh-TW.md" target="_blank" rel="noopener noreferrer">管理者操作與回復文件</a></footer>
+        <footer class="article-footer"><p>Agent Connect 配對教學 · 最後更新 2026-12-22 · Hermes 0.23.6／Agent Connect 0.1.5-rc.4／Paseo 0.11.2-r4</p><p>內容依據：本 repo v0.1.5-rc.4（1636226）的 README、docs/operations.zh-TW.md、docs/install.zh-TW.md、docs/notification-compatibility.md、src/connection-targets.mjs、dashboard 與 host/profile_lifecycle.py；Woow_ha_hermes_add_on v0.1.18 的 DOCS、CHANGELOG、config.yaml 與 hermes/Dockerfile；Woow_podman_hermes v0.23.6-quadlet.1 的 README_zh-TW、docs/upgrade-0.23.6.md 與 container/Containerfile；woow-paas-charts hermes-agent 0.5.1；Hermes 核心 0.23.6 的 hermes_cli/plugins_cmd*.py；2026-12-21 在隔離測試環境用範本 14 同一組設定新開服務的實測紀錄（安裝、配對連結、重啟、瀏覽器自動恢復、Gateway 啟動時序）。本頁不含任何帳號、密碼、配對邀請或客戶服務網址。操作名稱可能隨 App 語系與版本略有差異；以畫面中的配對、project 與 workspace 功能為準。</p><a href="https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/operations.zh-TW.md" target="_blank" rel="noopener noreferrer">管理者操作與回復文件</a></footer>
       </div>
     </div>
   </main>
