@@ -6,8 +6,8 @@ import test from 'node:test';
 const source = fs.readFileSync(new URL('../dashboard/dist/index.js', import.meta.url), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(new URL('../dashboard/manifest.json', import.meta.url), 'utf8'));
 const css = fs.readFileSync(new URL('../dashboard/dist/style.css', import.meta.url), 'utf8');
-// The in-repo guide (docs/pairing-guide/), linked through its public GitHub folder.
-const pairingGuide = 'https://github.com/WOOWTECH/hermes-paseo-plugin/tree/main/docs/pairing-guide';
+// The install guide's pairing section, opened in GitHub's rendered Markdown view.
+const pairingGuide = 'https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/install.zh-TW.md#5-%E5%BE%9E-hermes-%E9%85%8D%E5%B0%8D%E5%88%B0-paseo';
 const snapshot = (patch = {}) => ({
   enabled: true, phase: 'running', daemon: { running: true, reachable: true },
   providers: [{ provider: 'hermes', label: 'Hermes ACP', status: 'ready' }],
@@ -1187,17 +1187,28 @@ const HA_ENTRY = 'http://homeassistant.local:8123';
 const LAN = 'http://hermes-lan.test:9119';
 const originHelp = app => nodes(app.tree()).find(row => row.type === 'div' && String(row.props.className || '').includes('hp-origin'));
 
-test('the page shows the version every manifest carries and links the in-repo pairing guide', async () => {
+test('the page shows the version every manifest carries and links a guide GitHub renders', async () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const yaml = fs.readFileSync(new URL('../plugin.yaml', import.meta.url), 'utf8');
   assert.equal(pkg.version, manifest.version);
   assert.match(yaml, new RegExp('^version: ' + manifest.version.replace(/\./g, '\\.') + '$', 'm'));
   const app = host(); await app.mount('page');
   assert.match(content(app.tree()), new RegExp('Agent Connect 外掛 ' + manifest.version.replace(/\./g, '\\.') + '(?![0-9.])'));
-  const guide = nodes(app.tree()).find(row => row.type === 'a' && content(row) === '三平台配對與實測教學');
+  const guide = nodes(app.tree()).find(row => row.type === 'a' && content(row) === '安裝與配對教學');
   assert.equal(guide.props.href, pairingGuide);
   assert.equal(guide.props.rel, 'noopener noreferrer');
-  assert.ok(fs.existsSync(new URL('../docs/pairing-guide/index.html', import.meta.url)), 'the linked folder exists in this repository');
+  // A Markdown blob renders on GitHub; a folder (tree) shows a file list and HTML as source.
+  const link = new URL(guide.props.href);
+  assert.equal(link.origin + link.pathname, 'https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/install.zh-TW.md');
+  const doc = fs.readFileSync(new URL('../docs/install.zh-TW.md', import.meta.url), 'utf8');
+  // GitHub's heading id: lower case, punctuation other than "-" dropped, spaces to "-".
+  const slugs = [...doc.matchAll(/^#+ (.+)$/gm)].map(m => m[1].trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-'));
+  assert.ok(slugs.includes(decodeURIComponent(link.hash.slice(1))), 'the anchor names a heading of docs/install.zh-TW.md');
+  // The illustrated guide stays linked from that section, as a folder to download and open.
+  const section = doc.slice(doc.indexOf('## 5. '), doc.indexOf('## 6. '));
+  assert.match(section, /\]\(pairing-guide\/\)/);
+  assert.match(section, /下載整個資料夾/);
+  assert.ok(fs.existsSync(new URL('../docs/pairing-guide/index.html', import.meta.url)));
 });
 
 test('an entry missing from allowedOrigins is warned about before pairing, naming paseo_ingress_url and the origin to copy', async () => {

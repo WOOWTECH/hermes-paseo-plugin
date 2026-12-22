@@ -6,6 +6,7 @@ grant shell/Kubernetes access. Every request uses Hermes's existing auth gate.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import os
 import re
@@ -89,14 +90,80 @@ def browser_attests_same_origin(request):
             and origin(request.headers.get('origin')) is not None)
 
 
+# Home Assistant add-on only (0.1.19 and later). The add-on's nginx Ingress server, which
+# accepts connections from the Supervisor alone, sets this header on every request it
+# proxies to a per-boot secret, replacing whatever the client sent, and writes the secret
+# to a file only the Hermes account can read. The x-forwarded- prefix matters: Hermes core
+# drops x-forwarded-* when it relays a request to another gateway, so the secret does not
+# leave the host. Hosts that leave the file variable unset (Podman, k3s, PaaS) never use
+# any of this; their behaviour is exactly the rule below without it.
+INGRESS_PROOF_HEADER = 'x-forwarded-woow-ingress-proof'
+INGRESS_PROOF_FILE = 'HERMES_PASEO_INGRESS_PROOF_FILE'
+
+
+def ingress_proof_attests(request):
+    """True when the HA add-on's Ingress proxy vouches for this request.
+
+    Shared by the host adapter (native Disable/Delete) and the plugin's /stop; only
+    close-direction callers may use it. A plain-http HA sidebar sends no Fetch
+    Metadata and its Origin is HA's own, so without this it could turn the plugin off
+    only after the operator named that origin in paseo_ingress_url.
+
+    All of these must hold, beyond the native session the caller already verified:
+    the proof equals the host's current secret (constant-time); the Origin equals the
+    X-Forwarded-Proto://X-Forwarded-Host that HA Core set for the browser's own request
+    (a same-site page on another port cannot add those headers to a simple request);
+    and Sec-Fetch-Site is absent or same-origin. False means: apply the usual rules.
+
+    Raises 400 INVALID_REQUEST for a duplicated proof header, only where the proof
+    file variable is set, and for duplicated forwarding headers next to a valid proof.
+    """
+    path = os.environ.get(INGRESS_PROOF_FILE)
+    if not path:
+        return False
+    headers = request.headers
+    values = headers.getlist(INGRESS_PROOF_HEADER)
+    if len(values) > 1:
+        raise HTTPException(400, detail='INVALID_REQUEST')
+    if not values:
+        return False
+    try:
+        with open(path, 'rb') as handle:
+            secret = handle.read(65)
+    except OSError:
+        return False
+    if not re.fullmatch(rb'[0-9a-f]{64}', secret):
+        return False
+    try:
+        supplied = values[0].encode('ascii')
+    except UnicodeError:
+        return False
+    if not hmac.compare_digest(supplied, secret):
+        return False
+    for name in ('x-forwarded-host', 'x-forwarded-proto'):
+        if len(headers.getlist(name)) > 1:
+            raise HTTPException(400, detail='INVALID_REQUEST')
+    if headers.get('sec-fetch-site') not in (None, 'same-origin'):
+        return False
+    if headers.get('sec-fetch-mode') in ('navigate', 'no-cors'):
+        return False
+    actual = origin(headers.get('origin'))
+    proto, host = headers.get('x-forwarded-proto'), headers.get('x-forwarded-host')
+    if actual is None or proto not in ('http', 'https') or not host:
+        return False
+    return origin(proto + '://' + host) == actual
+
+
 def check_origin(request, primary, close_direction=False, require_origin_config=True):
     """Origin and Fetch Metadata gate. Callers verify the native session first.
 
     `close_direction=True` is only for actions that turn the plugin off (native
     Disable/Delete). It also accepts a browser-attested same-origin request whose
     Origin is not configured, such as a Home Assistant Ingress entry the operator
-    has not named in `paseo_ingress_url`. A request without Fetch Metadata (plain
-    http) still needs an exact match. Routes that grant access always need one.
+    has not named in `paseo_ingress_url`, and, on the HA add-on, a request carrying
+    the Ingress proof (see ingress_proof_attests). Any other request without Fetch
+    Metadata (plain http) still needs an exact match. Routes that grant access always
+    need one.
     """
     for name in ('origin', 'sec-fetch-site', 'sec-fetch-mode', 'content-type',
                  'content-length', 'content-encoding', 'host'):
@@ -111,7 +178,9 @@ def check_origin(request, primary, close_direction=False, require_origin_config=
         raise HTTPException(403, detail='ORIGIN_DENIED')
     # Evaluated before any relaxation, so a malformed ingress origin stays closed.
     expected = allowed_origins(primary, required=require_origin_config)
-    if close_direction and browser_attests_same_origin(request):
+    # The proof is checked first so a duplicated proof header is refused even when the
+    # browser also attests same-origin.
+    if close_direction and (ingress_proof_attests(request) or browser_attests_same_origin(request)):
         return expected
     actual = request.headers.get('origin')
     if actual is not None:
@@ -274,7 +343,8 @@ def install(server, enabled=None, public_origin=None, control=None, lifecycle=No
                     # stricter rule here left a plugin that could be installed but
                     # not removed. A verified native session is still required,
                     # plus either browser-attested same-origin metadata or (plain
-                    # http, no metadata) an exact match against a usable origin.
+                    # http, no metadata) an exact match against a usable origin, or
+                    # on the HA add-on the Ingress proof with a matching forwarded origin.
                     check_origin(request, public_origin(), close_direction=True,
                                  require_origin_config=False)
                     await asyncio.to_thread(lifecycle.stop_for_disable, False)

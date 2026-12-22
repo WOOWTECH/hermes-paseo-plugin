@@ -8,8 +8,9 @@
   const h = React.createElement;
   const BASE = "/api/plugins/hermes-paseo";
   const PLUGIN_VERSION = "0.1.5-rc.5";
-  // The guide lives in this repository (docs/pairing-guide/); the page links to its public GitHub folder.
-  const PAIRING_GUIDE = "https://github.com/WOOWTECH/hermes-paseo-plugin/tree/main/docs/pairing-guide";
+  // GitHub renders this Markdown page (section 5, pairing). A folder link would show a file list and the
+  // illustrated docs/pairing-guide/index.html as source; that section links the guide as a folder to download and open.
+  const PAIRING_GUIDE = "https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/install.zh-TW.md#5-%E5%BE%9E-hermes-%E9%85%8D%E5%B0%8D%E5%88%B0-paseo";
   const STORAGE = "hermes-paseo:ui:v1";
   const PAUSED = new Set(["disabled", "paused", "stopped", "stopping"]);
   const COMPANIONS = new Set(["claude", "codex", "pi"]);
@@ -674,7 +675,7 @@
       h("header", { className: "hp-title" }, h("div", null, h("p", { className: "hp-eyebrow" }, "HERMES × AGENT CONNECT"),
         h("h1", null, "Agent Connect"), h("p", { className: "hp-muted" }, "選擇 Woowtech Smart、Apporo Smart 或 Paseo，配對這台 Hermes，從其他裝置繼續對話。"),
         h("p", { className: "hp-small hp-version" }, "Agent Connect 外掛 " + PLUGIN_VERSION + (status && status.runtimeVersion ? " · Paseo 底層執行環境 " + status.runtimeVersion : "")),
-        h("a", { className: "hp-button hp-secondary hp-manual", href: PAIRING_GUIDE, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, "三平台配對與實測教學")),
+        h("a", { className: "hp-button hp-secondary hp-manual", href: PAIRING_GUIDE, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, "安裝與配對教學")),
         h("span", { className: "hp-badge", role: "status", "aria-live": "polite" }, phaseCopy(snapshot))),
       errors.map(message => h("div", { key: message, className: "hp-error", role: "alert" }, message)),
       snapshot.forbidden && allowedEntry !== true && h(OriginHelp, { warning: false }),
