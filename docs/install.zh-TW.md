@@ -34,7 +34,7 @@ hermes acp --help
 ### Home Assistant add-on
 
 1. 在 Home Assistant 的附加元件商店加入 `https://github.com/WOOWTECH/Woow_HA_App_Store`，安裝或更新 **Woow Hermes Agent 0.1.11**。目前支援 amd64；此映像不支援 ARM／Pi 5。
-2. 從 HA 側欄操作時，在附加元件設定填入 `paseo_ingress_url`，例如 `https://ha.example.com`。填瀏覽器實際使用的協定、主機與選用 port，不含 `/api/hassio_ingress/…` 或其他路徑。保留 `public_url` 供區網 Dashboard 與 MCP OAuth 使用。這一步要在安裝插件**之前**完成，而且目前只能填一個入口；沒填就安裝，插件裝得上，但配對、停止、停用、刪除都會回 `ORIGIN_DENIED`，處理方式見[配對教學](pairing-guide/index.html#ha-cannot-remove)的問題排查。
+2. 從 HA 側欄操作時，在附加元件設定填入 `paseo_ingress_url`，例如 `https://ha.example.com`。填瀏覽器實際使用的協定、主機與選用 port，不含 `/api/hassio_ingress/…` 或其他路徑。保留 `public_url` 供區網 Dashboard 與 MCP OAuth 使用。這一步要在安裝插件**之前**完成，而且目前只能填一個入口；沒填就安裝，插件裝得上，但配對、停止、停用、刪除都會回 `ORIGIN_DENIED`，處理方式見[配對教學](pairing-guide/index.html#ha-cannot-remove)的問題排查。會用純 http 網址操作的話（例如 `http://homeassistant.local:8123`，或區網 Dashboard `http://<HA IP>:9119`），安裝插件前**一定要**先做此 add-on 的部分備份：在 0.1.18 上，從純 http 入口按 Disable／Delete，就算來源已設好也會回 403，目前只能靠備份還原來移除插件。能用 https 入口時，建議改用 https 入口。
 3. 保存附加元件選項後重啟這個附加元件一次。這是載入主機環境設定；日後安裝／更新插件可在 Dashboard 內重載。
 4. 從 HA 側欄登入 Hermes，依下一節在 **Plugins** 安裝 `WOOWTECH/hermes-paseo-plugin` 並啟用。0.1.11 已包含主機介面，不必另外執行 Kubernetes 安裝腳本。
 5. 啟用後開啟 **Paseo**，等待自動下載 runtime；若提示後端未載入，按 **重載 Dashboard → 確認重載**。接著產生配對連結，親自開啟官方 Paseo 並按 **Connect**。
