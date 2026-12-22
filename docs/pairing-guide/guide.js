@@ -113,7 +113,19 @@
       if (next !== undefined) { event.preventDefault(); activate(tabs[next].dataset.platform, true); tabs[next].focus(); }
     });
   }
-  window.addEventListener('hashchange', () => activate(location.hash.slice(1)));
+  // A link to a collapsed troubleshooting entry (e.g. #ha-cannot-remove) opens it.
+  function openLinkedDetails(id) {
+    const target = id ? document.getElementById(id) : null;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  }
+  window.addEventListener('hashchange', () => {
+    activate(location.hash.slice(1));
+    openLinkedDetails(location.hash.slice(1));
+  });
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+    if (link) openLinkedDetails(link.getAttribute('href').slice(1));
+  });
   for (const check of checks) check.addEventListener('change', persist);
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', renderReport);
@@ -139,4 +151,5 @@
   });
   document.querySelector('#print-guide').addEventListener('click', () => window.print());
   activate(Object.prototype.hasOwnProperty.call(platforms, location.hash.slice(1)) ? location.hash.slice(1) : 'woowtech');
+  openLinkedDetails(location.hash.slice(1));
 })();
