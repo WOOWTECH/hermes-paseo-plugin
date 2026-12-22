@@ -56,7 +56,16 @@ def _origin(value):
         return None
 
 
-def check_origin(request):
+def browser_attests_same_origin(request):
+    """A browser says, in headers a page cannot set, that this fetch/XHR comes from
+    the Dashboard's own origin. Plain-http entries never send Fetch Metadata, so they
+    never qualify. The Origin must be well-formed but need not be configured."""
+    return (request.headers.get('sec-fetch-site') == 'same-origin'
+            and request.headers.get('sec-fetch-mode') in ('cors', 'same-origin')
+            and _origin(request.headers.get('origin')) is not None)
+
+
+def check_origin(request, close_direction=False):
     # Duplicate security headers are ambiguous; do not silently use the first.
     for header in ('origin', 'sec-fetch-site', 'sec-fetch-mode', 'content-type',
                    'content-length', 'content-encoding', 'host'):
@@ -67,6 +76,12 @@ def check_origin(request):
     if request.headers.get('sec-fetch-mode') in ('navigate', 'no-cors'):
         raise RequestError('ORIGIN_DENIED', 403)
     configured = bridge.get_bridge().dashboard_origins(str(request.base_url).rstrip('/'))
+    # Only /stop passes close_direction. Stopping the daemon must not depend on the
+    # operator having named this browser entry (an HA Ingress origin without
+    # paseo_ingress_url), or a member who could install the plugin could not stop
+    # it. Routes that pair, start, save or relay keep the exact match below.
+    if close_direction and browser_attests_same_origin(request):
+        return configured
     expected = {_origin(value) for value in configured}
     origin = request.headers.get('origin')
     if origin is not None:
@@ -80,6 +95,7 @@ def check_origin(request):
     # configure the primary Origin in a private profile file and one additional
     # exact Ingress Origin in the process environment. Neither is request-owned.
     # Fetch Metadata remains enforced above.
+    return configured
 
 
 async def read_json(request):
@@ -121,7 +137,7 @@ class ProtectedRoute(APIRoute):
         endpoint = super().get_route_handler()
         async def handle(request):
             try:
-                check_origin(request)
+                check_origin(request, close_direction=getattr(self.endpoint, 'close_direction', False))
                 # 0.22's SDK adds the launch-profile selector even for the
                 # default profile. Support that one alias only; this router
                 # never switches homes based on untrusted query parameters.
@@ -152,11 +168,16 @@ router = APIRouter(route_class=ProtectedRoute)
 
 
 @router.get('/status')
-async def status():
+async def status(request: Request):
     result = await asyncio.to_thread(bridge.get_bridge().status)
     # Say what happened to the stored Origin at load. Without it, a bad or missing public URL
     # is silent: the adapter simply refuses every request and nothing names the cause.
     result['originAdoption'] = ORIGIN_ADOPTION
+    # The exact origins that may pair, start or save, so the page can warn before a click
+    # when the browser entry is not one of them. This authenticated same-origin read
+    # already passed check_origin; the operator's origins are not secret. Authority stays
+    # with check_origin: the page only compares the list for display.
+    result['allowedOrigins'] = list(bridge.get_bridge().dashboard_origins(str(request.base_url).rstrip('/')))
     return result
 
 
@@ -168,7 +189,15 @@ async def start(request: Request):
     return JSONResponse(result, status_code=202 if result.get('phase') == 'installing' else 200)
 
 
+def turns_service_off(endpoint):
+    # Marks the one plugin route that turns the service off. Set before the route is
+    # built, because APIRoute builds its handler in its constructor. See check_origin.
+    endpoint.close_direction = True
+    return endpoint
+
+
 @router.post('/stop')
+@turns_service_off
 async def stop(request: Request):
     body = await read_json(request)
     return await asyncio.to_thread(bridge.get_bridge().call, 'stop', body)

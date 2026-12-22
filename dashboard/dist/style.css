@@ -59,3 +59,5 @@
 @media (prefers-reduced-motion: reduce) {
   .hermes-paseo .hp-button { transition: none; }
 }
+.hermes-paseo .hp-origin ul { margin: 6px 0 8px; padding-inline-start: 20px; }
+.hermes-paseo .hp-origin-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }

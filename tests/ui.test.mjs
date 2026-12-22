@@ -6,7 +6,8 @@ import test from 'node:test';
 const source = fs.readFileSync(new URL('../dashboard/dist/index.js', import.meta.url), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(new URL('../dashboard/manifest.json', import.meta.url), 'utf8'));
 const css = fs.readFileSync(new URL('../dashboard/dist/style.css', import.meta.url), 'utf8');
-const pairingGuide = 'https://hermes-agent-connect-pairing.elmolin47.chatgpt.site/';
+// The in-repo guide (docs/pairing-guide/), linked through its public GitHub folder.
+const pairingGuide = 'https://github.com/WOOWTECH/hermes-paseo-plugin/tree/main/docs/pairing-guide';
 const snapshot = (patch = {}) => ({
   enabled: true, phase: 'running', daemon: { running: true, reachable: true },
   providers: [{ provider: 'hermes', label: 'Hermes ACP', status: 'ready' }],
@@ -24,13 +25,13 @@ const modelData = { models: [{ id: 'live/acp-model', label: 'ACP 即時模型', 
 
 // Simulates the host's React hooks, effect cleanup, child components, auth helper,
 // SPA history and clock. All assertions go through registered surfaces and events.
-function host({ status = snapshot(), storage = new Map(), pathname = '/sessions', raw = true, basePath = '' } = {}) {
+function host({ status = snapshot(), storage = new Map(), pathname = '/sessions', raw = true, basePath = '', origin, clipboard = true } = {}) {
   let currentStatus = status;
   let active = null;
   let dirty = false;
   let now = 0, timerId = 0;
   const components = new Map(), slots = new Map(), roots = new Map(), instances = new Map();
-  const timers = new Map(), events = new Map(), calls = [], navigations = [], logs = [], reloads = [];
+  const timers = new Map(), events = new Map(), calls = [], navigations = [], logs = [], reloads = [], copies = [];
   const handlers = new Map();
   const document = {
     visibilityState: 'visible',
@@ -40,7 +41,8 @@ function host({ status = snapshot(), storage = new Map(), pathname = '/sessions'
   const window = {
     document,
     __HERMES_BASE_PATH__: basePath,
-    location: { pathname, reload() { reloads.push(window.location.pathname); } },
+    location: { pathname, origin, reload() { reloads.push(window.location.pathname); } },
+    navigator: { clipboard: clipboard ? { async writeText(value) { copies.push(value); } } : undefined },
     sessionStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     localStorage: { getItem() { throw new Error('Forbidden localStorage read'); }, setItem() { throw new Error('Forbidden localStorage write'); } },
     history: { pushState(_state, _title, path) { window.location.pathname = path; navigations.push(path); } },
@@ -125,7 +127,7 @@ function host({ status = snapshot(), storage = new Map(), pathname = '/sessions'
     for (let i = 0; i < 25; i++) { await Promise.resolve(); flush(); }
   }
   const api = {
-    window, document, components, slots, calls, navigations, logs, storage, timers, events, reloads,
+    window, document, components, slots, calls, navigations, logs, storage, timers, events, reloads, copies,
     status(value) { currentStatus = value; },
     handle(path, fn) { handlers.set('/api/plugins/hermes-paseo' + path, fn); },
     hostHandle(path, fn) { handlers.set('/api/hermes-paseo-host' + path, fn); },
@@ -1178,4 +1180,98 @@ test('preparation data from the service is validated: unknown stages, odd codes 
   const odd = host({ status: unprepared({ stage: 'failed', code: 'lowercase/path', retryInSeconds: -5 }) }); await odd.mount('page');
   assert.match(content(odd.tree()), /原因代碼 未知）/);
   assert.match(content(odd.tree()), /自動重試已停止/);
+});
+
+// ---- rc.5: name the setting when this browser entry is not an allowed origin ----
+const HA_ENTRY = 'http://homeassistant.local:8123';
+const LAN = 'http://hermes-lan.test:9119';
+const originHelp = app => nodes(app.tree()).find(row => row.type === 'div' && String(row.props.className || '').includes('hp-origin'));
+
+test('the page shows the version every manifest carries and links the in-repo pairing guide', async () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const yaml = fs.readFileSync(new URL('../plugin.yaml', import.meta.url), 'utf8');
+  assert.equal(pkg.version, manifest.version);
+  assert.match(yaml, new RegExp('^version: ' + manifest.version.replace(/\./g, '\\.') + '$', 'm'));
+  const app = host(); await app.mount('page');
+  assert.match(content(app.tree()), new RegExp('Agent Connect 外掛 ' + manifest.version.replace(/\./g, '\\.') + '(?![0-9.])'));
+  const guide = nodes(app.tree()).find(row => row.type === 'a' && content(row) === '三平台配對與實測教學');
+  assert.equal(guide.props.href, pairingGuide);
+  assert.equal(guide.props.rel, 'noopener noreferrer');
+  assert.ok(fs.existsSync(new URL('../docs/pairing-guide/index.html', import.meta.url)), 'the linked folder exists in this repository');
+});
+
+test('an entry missing from allowedOrigins is warned about before pairing, naming paseo_ingress_url and the origin to copy', async () => {
+  const app = host({ origin: HA_ENTRY, status: snapshot({ allowedOrigins: [LAN] }) });
+  await app.mount('page');
+  const notice = originHelp(app);
+  assert.ok(notice, 'warning shown before any click');
+  assert.match(notice.props.className, /hp-notice/);
+  assert.equal(notice.props.role, 'status');
+  const text = content(notice);
+  assert.match(text, /這個入口還不能配對/);
+  assert.match(text, /Woow Hermes Agent 設定 → paseo_ingress_url/);
+  assert.match(text, /HERMES_PASEO_EXTRA_ORIGIN/);
+  assert.match(text, /HERMES_DASHBOARD_PUBLIC_URL/);
+  assert.equal(content(nodes(notice).find(row => row.type === 'code')), HA_ENTRY);
+  assert.equal(count(app, '/pair'), 0, 'warning alone never sends anything');
+  await app.click('複製網址');
+  assert.deepEqual(app.copies, [HA_ENTRY]);
+  assert.match(content(originHelp(app)), /已複製/);
+  assert.equal(buttonNode(app, '產生配對連結').props.disabled, false, 'the server stays the authority; the button is not hidden');
+});
+
+test('no origin warning for an allowed entry, an older backend, or an unknown address; default ports compare equal', async () => {
+  for (const [origin, allowedOrigins] of [[LAN, [LAN]], [HA_ENTRY, [LAN, HA_ENTRY]], ['https://ha.example', ['https://HA.example:443']],
+    [HA_ENTRY, undefined], [undefined, [LAN]], [HA_ENTRY, []], ['null', [LAN]]]) {
+    const app = host({ origin, status: snapshot(allowedOrigins === undefined ? {} : { allowedOrigins }) });
+    await app.mount('page');
+    assert.equal(originHelp(app), undefined, JSON.stringify([origin, allowedOrigins]));
+  }
+});
+
+test('a refused pairing explains the origin setting unless the entry is known to be allowed', async () => {
+  const app = host({ origin: HA_ENTRY });
+  await app.mount('page');
+  app.handle('/pair', () => ({ httpError: 403 }));
+  await app.click('產生配對連結');
+  const help = originHelp(app);
+  assert.ok(help, 'an older backend cannot say why; the setting is still named');
+  assert.match(help.props.className, /hp-error/);
+  assert.match(content(help), /paseo_ingress_url/);
+  assert.equal(content(nodes(help).find(row => row.type === 'code')), HA_ENTRY);
+  assert.match(content(app.tree()), /操作被拒絕/);
+  // A later successful action clears it.
+  app.handle('/pair', () => ({ url: 'https://app.paseo.sh/#offer=OK' }));
+  await app.click('產生配對連結');
+  assert.equal(originHelp(app), undefined);
+  // When /status lists this entry, a 403 has another cause: no origin advice.
+  const allowed = host({ origin: HA_ENTRY, status: snapshot({ allowedOrigins: [HA_ENTRY] }) });
+  await allowed.mount('page');
+  allowed.handle('/stop', () => ({ httpError: 403 }));
+  await allowed.click('停止服務');
+  assert.match(content(allowed.tree()), /操作被拒絕/);
+  assert.equal(originHelp(allowed), undefined);
+});
+
+test('a refused stop from an unlisted entry shows one origin explanation, and copying can fail politely', async () => {
+  const app = host({ origin: HA_ENTRY, clipboard: false, status: snapshot({ allowedOrigins: [LAN] }) });
+  await app.mount('page');
+  app.handle('/stop', () => ({ httpError: 403 }));
+  await app.click('停止服務');
+  const helps = nodes(app.tree()).filter(row => row.type === 'div' && String(row.props.className || '').includes('hp-origin'));
+  assert.equal(helps.length, 1, 'the error replaces the warning instead of repeating it');
+  assert.match(helps[0].props.className, /hp-error/);
+  await app.click('複製網址');
+  assert.deepEqual(app.copies, []);
+  assert.match(content(originHelp(app)), /無法自動複製/);
+});
+
+test('allowedOrigins from the service is data: only http(s) origins are compared, never rendered or linked', async () => {
+  const hostile = ['javascript:alert(1)', 'data:text/html,x', 42, null, 'https://evil.example/path?x=SECRET', 'x'.repeat(3000)];
+  const app = host({ origin: HA_ENTRY, status: snapshot({ allowedOrigins: hostile }) });
+  await app.mount('page');
+  const tree = JSON.stringify(app.tree());
+  assert.doesNotMatch(tree, /javascript:|data:text|SECRET|evil\.example/);
+  assert.deepEqual(nodes(app.tree()).filter(row => row.type === 'a').map(row => row.props.href), [pairingGuide]);
+  assert.ok(originHelp(app), 'an entry that matches nothing in the list is warned about');
 });

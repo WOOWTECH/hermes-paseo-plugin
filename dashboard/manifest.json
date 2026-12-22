@@ -3,7 +3,7 @@
   "label": "Agent Connect",
   "description": "透過 Agent Connect 選擇 Woowtech Smart、Apporo Smart 或 Paseo，配對 Hermes 並接續對話。",
   "icon": "MessageSquare",
-  "version": "0.1.5-rc.4",
+  "version": "0.1.5-rc.5",
   "tab": { "path": "/paseo", "position": "end" },
   "slots": ["header-right"],
   "entry": "dist/index.js",

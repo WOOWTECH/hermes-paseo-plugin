@@ -75,7 +75,29 @@ def allowed_origins(primary, required=True):
     return {expected, extra} - {None} if expected else set()
 
 
-def check_origin(request, primary, require_metadata=False, require_origin_config=True):
+def browser_attests_same_origin(request):
+    """True only when a browser says, in headers a page cannot set, that this
+    fetch/XHR request comes from the Dashboard's own origin.
+
+    Browsers send Fetch Metadata only to potentially trustworthy origins (https,
+    localhost, 127.0.0.1). A plain-http entry therefore never qualifies and is
+    compared against the allowed origins instead. The Origin header must still be
+    present and well-formed, but it need not be one of the configured origins.
+    """
+    return (request.headers.get('sec-fetch-site') == 'same-origin'
+            and request.headers.get('sec-fetch-mode') in ('cors', 'same-origin')
+            and origin(request.headers.get('origin')) is not None)
+
+
+def check_origin(request, primary, close_direction=False, require_origin_config=True):
+    """Origin and Fetch Metadata gate. Callers verify the native session first.
+
+    `close_direction=True` is only for actions that turn the plugin off (native
+    Disable/Delete). It also accepts a browser-attested same-origin request whose
+    Origin is not configured, such as a Home Assistant Ingress entry the operator
+    has not named in `paseo_ingress_url`. A request without Fetch Metadata (plain
+    http) still needs an exact match. Routes that grant access always need one.
+    """
     for name in ('origin', 'sec-fetch-site', 'sec-fetch-mode', 'content-type',
                  'content-length', 'content-encoding', 'host'):
         if len(request.headers.getlist(name)) > 1:
@@ -83,18 +105,22 @@ def check_origin(request, primary, require_metadata=False, require_origin_config
     if request.query_params:
         raise HTTPException(400, detail='INVALID_REQUEST')
     site = request.headers.get('sec-fetch-site')
-    if site not in (('same-origin', 'none') if require_metadata else (None, 'same-origin', 'none')):
+    if site not in (None, 'same-origin', 'none'):
         raise HTTPException(403, detail='ORIGIN_DENIED')
     if request.headers.get('sec-fetch-mode') in ('navigate', 'no-cors'):
         raise HTTPException(403, detail='ORIGIN_DENIED')
+    # Evaluated before any relaxation, so a malformed ingress origin stays closed.
     expected = allowed_origins(primary, required=require_origin_config)
+    if close_direction and browser_attests_same_origin(request):
+        return expected
     actual = request.headers.get('origin')
     if actual is not None:
-        # An empty set is reachable only for a caller that passed
-        # require_origin_config=False. Fetch metadata is then the whole gate, and
-        # require_metadata has already narrowed it to same-origin/none, which a
-        # cross-site page cannot forge.
-        if expected and origin(actual) not in expected:
+        # An empty set (an unusable public URL, close direction only) matches
+        # nothing. Without Fetch Metadata the exact comparison is the only check
+        # that tells this Dashboard apart from a plain-http page on another port of
+        # the same host: that page shares the site's Lax session cookie and can send
+        # a body-less POST without a CORS preflight.
+        if origin(actual) not in expected:
             raise HTTPException(403, detail='ORIGIN_DENIED')
     elif request.method not in ('GET', 'HEAD', 'OPTIONS') and site != 'same-origin':
         raise HTTPException(403, detail='ORIGIN_REQUIRED')
@@ -242,12 +268,14 @@ def install(server, enabled=None, public_origin=None, control=None, lifecycle=No
                 try:
                     server._require_token(request)
                     # Turning the plugin off must not depend on the origin
-                    # configuration being usable: this middleware is installed by
-                    # the adapter and survives the plugin, so refusing here left a
-                    # host whose public URL was unset or malformed unable to disable
-                    # or remove the plugin at all. A verified native session plus
-                    # same-origin fetch metadata still gate it.
-                    check_origin(request, public_origin(), require_metadata=True,
+                    # configuration matching this browser entry: this middleware is
+                    # installed by the adapter and survives the plugin, and the
+                    # native install/enable routes never check the origin, so a
+                    # stricter rule here left a plugin that could be installed but
+                    # not removed. A verified native session is still required,
+                    # plus either browser-attested same-origin metadata or (plain
+                    # http, no metadata) an exact match against a usable origin.
+                    check_origin(request, public_origin(), close_direction=True,
                                  require_origin_config=False)
                     await asyncio.to_thread(lifecycle.stop_for_disable, False)
                 except HTTPException as error:

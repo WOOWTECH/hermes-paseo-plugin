@@ -1,6 +1,6 @@
 # Hermes Agent Connect
 
-Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.4**。
+Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.5**（候選版）。
 
 公開 repo：<https://github.com/WOOWTECH/hermes-paseo-plugin>。下載不需要 GitHub 帳號或 token。
 
@@ -9,6 +9,8 @@ Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin
 同事實測網頁：[Agent Connect 配對教學（Hermes 0.23.6／0.1.5-rc.4）](docs/pairing-guide/index.html)。這是 repo 內的靜態網頁，下載 `docs/pairing-guide/` 整個資料夾後用瀏覽器開 `index.html` 即可，不載入外部字型或追蹤程式。涵蓋 Podman、Home Assistant add-on、PaaS 三種部署怎麼打開 Agent Connect，升級到 0.23.6 後要重新登入一次、PaaS 會員自己安裝、服務重啟後的恢復方式，以及 Woowtech Smart、Apporo Smart、Paseo 的完整配對、首輪與續聊、切換、問題排查及手動實測回報。
 
 完整中文教學：[下載、安裝、部署與測試](docs/install.zh-TW.md)。
+
+**0.1.5-rc.5 候選版：沒設 Ingress 網址也能停掉、拆掉**：從 HA 側欄（Ingress）開啟、`paseo_ingress_url` 留空時，rc.4 裝得上，但配對、停止服務與原生停用、移除都回 403 `ORIGIN_DENIED`。rc.5 只放寬「關閉方向」：插件 `/stop` 與主機轉接層攔下的原生 Disable／Delete，在已登入、瀏覽器送出 `Sec-Fetch-Site: same-origin`、`Sec-Fetch-Mode: cors`（或 `same-origin`）且 Origin 格式正確時放行，不再要求 Origin 等於設定的網址。沒有 Fetch Metadata 的請求（純 http 區網入口）仍要精確比對允許清單；允許清單是空的時一律拒絕；原生 Disable／Delete 不再要求一定要有 Fetch Metadata，所以純 http 的 `http://<IP>:9119` 在網址吻合時也能停用、移除。配對、啟動、儲存標的、relay、驗收與 Dashboard 重載照舊精確比對。Agent Connect 頁會在配對前比對 `/status` 新增的 `allowedOrigins` 與網址列；入口不在清單時先提示要在「Woow Hermes Agent 設定 → `paseo_ingress_url`」（Podman：`HERMES_PASEO_EXTRA_ORIGIN`）填哪個網址，並提供複製按鈕。頁面的版本字樣改為 rc.5，教學按鈕改連 repo 內 [docs/pairing-guide/](https://github.com/WOOWTECH/hermes-paseo-plugin/tree/main/docs/pairing-guide)。runtime 不變（`0.11.2-r4`）。`host/dashboard_control.py` 有改，HA add-on、Podman、k3s 與 PaaS chart 內附的副本要各自換版後，原生 Disable／Delete 的修正才會生效；`/stop` 與頁面提示跟著插件更新。
 
 **0.1.5-rc.4：Hermes 0.23.6 與安全 runtime**：保留 Paseo **0.11.2**，僅更新鎖定的 `cross-spawn 7.1.1`、`semver 7.8.6`、`ws 8.23.0`；新 runtime 為 `0.11.2-r4-6ed7631fdc1b`。保留 r3 與 r2 回滾，先準備成功再停止舊服務。主機 launcher 保留原生 `--run-module` 並先載入 `hermes_bootstrap`。兩份 manifest 的完整 hash、CI 與升級契約見[runtime 審核文件](docs/runtime-security-refresh.md)。平台需另行審核新 pair 與 adapter，不能繞過既有允許清單。此版不提供 Smart 推播；官方 Hermes Mobile 的通知由另一個 connector 處理，見[通知相容性](docs/notification-compatibility.md)。
 

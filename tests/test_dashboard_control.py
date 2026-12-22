@@ -161,15 +161,8 @@ class LifecycleMiddlewareTests(unittest.TestCase):
             self.assertEqual(self.order, [])
 
 
-class UnusablePublicUrlTests(unittest.TestCase):
-    """Turning the plugin off must not need the public URL the plugin itself needs.
-
-    This middleware is installed by the adapter and survives the plugin, so an unset
-    or malformed HERMES_DASHBOARD_PUBLIC_URL used to leave the host unable to disable
-    or remove the plugin at all: allowed_origins() returned an empty set, every Origin
-    header then failed the comparison, and both routes answered 403 without ever
-    calling stop_for_disable.
-    """
+class LifecycleApp:
+    """The native disable/delete routes behind the adapter middleware, for one public URL."""
 
     def build(self, public_url):
         self.order = []
@@ -201,8 +194,20 @@ class UnusablePublicUrlTests(unittest.TestCase):
                        control=module.Control(lambda: os.getpid(), Mock(), 0), lifecycle=self.life)
         return TestClient(app)
 
+class UnusablePublicUrlTests(LifecycleApp, unittest.TestCase):
+    """Turning the plugin off must not need the public URL the plugin itself needs.
+
+    This middleware is installed by the adapter and survives the plugin, so an unset
+    or malformed HERMES_DASHBOARD_PUBLIC_URL used to leave the host unable to disable
+    or remove the plugin at all: allowed_origins() returned an empty set, every Origin
+    header then failed the comparison, and both routes answered 403 without ever
+    calling stop_for_disable.
+    """
+
+    # What a browser sends for the page's own fetch() from an https origin: both Fetch
+    # Metadata headers together. rc.5 needs both before it trusts the metadata alone.
     HEADERS = {'x-test-session': 'valid', 'origin': 'https://hermes.test',
-               'sec-fetch-site': 'same-origin'}
+               'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors'}
 
     def test_disable_and_remove_survive_an_unusable_public_url(self):
         for public_url in ('', 'not an origin', 'https://hermes.test/dashboard'):
@@ -229,6 +234,27 @@ class UnusablePublicUrlTests(unittest.TestCase):
                     self.assertIn(r.status_code, (401, 403))
             self.assertEqual(self.order, [])
 
+    def test_an_unusable_public_url_without_fetch_metadata_is_denied(self):
+        # rc.9 skipped the comparison when the allowed set was empty. With metadata
+        # now optional on this route, that would have opened it to any page without
+        # metadata, so an empty set plus no metadata is a refusal.
+        client = self.build('')
+        with client:
+            for headers, detail in (
+                    ({'x-test-session': 'valid', 'origin': 'https://hermes.test'}, 'ORIGIN_DENIED'),
+                    ({'x-test-session': 'valid', 'origin': 'http://hermes-lan.test:9119'}, 'ORIGIN_DENIED'),
+                    ({'x-test-session': 'valid'}, 'ORIGIN_REQUIRED'),
+                    # Site without mode is not something a browser sends; not trusted alone.
+                    ({**self.HEADERS, 'sec-fetch-mode': None}, 'ORIGIN_DENIED'),
+                    ({**self.HEADERS, 'sec-fetch-site': 'none'}, 'ORIGIN_DENIED')):
+                headers = {key: value for key, value in headers.items() if value is not None}
+                for method, path in (('POST', '/api/dashboard/agent-plugins/hermes-paseo/disable'),
+                                     ('DELETE', '/api/dashboard/agent-plugins/hermes-paseo')):
+                    with self.subTest(headers=sorted(headers), route=method):
+                        r = client.request(method, path, headers=headers)
+                        self.assertEqual((r.status_code, r.json()['detail']), (403, detail))
+            self.assertEqual(self.order, [])
+
     def test_a_malformed_ingress_origin_still_closes_both_routes(self):
         # Unlike an absent public URL, this value is set deliberately: a broken one is
         # a signal, so require_origin_config=False must not relax it.
@@ -243,6 +269,100 @@ class UnusablePublicUrlTests(unittest.TestCase):
                     self.assertEqual((r.status_code, r.json()['detail']),
                                      (503, 'INVALID_DASHBOARD_ORIGIN'))
             self.assertEqual(self.order, [])
+
+
+class CloseDirectionOriginTests(LifecycleApp, unittest.TestCase):
+    """rc.5: native Disable/Delete accept a browser-attested same-origin request from
+    an entry the operator has not configured (HA Ingress without paseo_ingress_url),
+    and a plain-http request without Fetch Metadata only by exact match."""
+
+    # Reserved names stand in for the add-on's derived http://<LAN IP>:9119 and for an HA
+    # entry nobody configured; localhost is a potentially trustworthy origin, like H1's.
+    LAN = 'http://hermes-lan.test:9119'
+    INGRESS = 'http://localhost:28323'
+    ROUTES = (('POST', '/api/dashboard/agent-plugins/hermes-paseo/disable', 'disabled'),
+              ('DELETE', '/api/dashboard/agent-plugins/hermes-paseo', 'removed'))
+
+    def send(self, client, headers):
+        headers = {key: value for key, value in headers.items() if value is not None}
+        return [client.request(method, path, headers=headers) for method, path, _ in self.ROUTES]
+
+    def test_attested_same_origin_from_an_unconfigured_entry_turns_the_plugin_off(self):
+        for mode in ('cors', 'same-origin'):
+            with self.subTest(mode=mode):
+                client = self.build(self.LAN)
+                with client:
+                    responses = self.send(client, {'x-test-session': 'valid', 'origin': self.INGRESS,
+                                                   'sec-fetch-site': 'same-origin', 'sec-fetch-mode': mode})
+                    self.assertEqual([r.status_code for r in responses], [200, 200])
+                    self.assertEqual(self.order, ['stopped', 'disabled', 'recorded',
+                                                  'stopped', 'removed', 'recorded'])
+
+    def test_plain_http_without_fetch_metadata_works_on_an_exact_match(self):
+        # Browsers send no Sec-Fetch-* to a plain-http origin. rc.4 required them here,
+        # so the HA LAN Dashboard (http://<ip>:9119) could never disable or delete.
+        client = self.build(self.LAN)
+        with client:
+            responses = self.send(client, {'x-test-session': 'valid', 'origin': self.LAN})
+            self.assertEqual([r.status_code for r in responses], [200, 200])
+            self.assertEqual(self.order, ['stopped', 'disabled', 'recorded',
+                                          'stopped', 'removed', 'recorded'])
+
+    def test_plain_http_mismatch_and_same_site_sibling_port_without_metadata_are_denied(self):
+        # Another port on the same host is same-site: the Lax session cookie goes with a
+        # body-less POST, which needs no preflight. Only the exact match stops it.
+        client = self.build(self.LAN)
+        with client:
+            for entry in ('http://hermes-lan.test:8123', 'http://hermes-lan.test:8080', 'http://hermes-lan.test',
+                          'https://hermes-lan.test:9119', self.INGRESS, 'http://homeassistant.local:9119'):
+                with self.subTest(origin=entry):
+                    responses = self.send(client, {'x-test-session': 'valid', 'origin': entry})
+                    self.assertEqual([(r.status_code, r.json()['detail']) for r in responses],
+                                     [(403, 'ORIGIN_DENIED')] * 2)
+            self.assertEqual(self.order, [])
+
+    def test_metadata_that_is_not_an_attested_same_origin_fetch_is_denied(self):
+        client = self.build(self.LAN)
+        base = {'x-test-session': 'valid', 'origin': self.INGRESS,
+                'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors'}
+        with client:
+            for overrides in ({'sec-fetch-site': 'cross-site'}, {'sec-fetch-site': 'same-site'},
+                              {'sec-fetch-site': 'none'}, {'sec-fetch-mode': None},
+                              {'sec-fetch-mode': 'no-cors'}, {'sec-fetch-mode': 'navigate'},
+                              {'origin': 'null'}, {'origin': ''}, {'origin': self.INGRESS + '/'},
+                              {'origin': 'https://user@ha.example'}, {'origin': None, 'sec-fetch-site': None}):
+                with self.subTest(overrides=overrides):
+                    responses = self.send(client, {**base, **overrides})
+                    self.assertEqual([r.status_code for r in responses], [403, 403])
+            self.assertEqual(self.order, [])
+
+    def test_attested_metadata_does_not_replace_the_native_session(self):
+        client = self.build(self.LAN)
+        with client:
+            responses = self.send(client, {'origin': self.INGRESS, 'sec-fetch-site': 'same-origin',
+                                           'sec-fetch-mode': 'cors'})
+            self.assertEqual([r.status_code for r in responses], [401, 401])
+            self.assertEqual(self.order, [])
+
+    def test_routes_that_open_access_keep_the_exact_origin(self):
+        # Reload and capabilities are not close-direction: an attested same-origin
+        # request from an unconfigured entry is still refused.
+        def require_auth(request):
+            if request.headers.get('x-test-session') != 'valid':
+                raise HTTPException(401)
+        signaler = Mock()
+        app = FastAPI()
+        app.include_router(module.make_router(require_auth, lambda: self.LAN, lambda: True,
+                                              module.Control(lambda: os.getpid(), signaler, 0)))
+        client = TestClient(app)
+        headers = {'x-test-session': 'valid', 'origin': self.INGRESS,
+                   'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors'}
+        self.assertEqual(client.get(module.PREFIX + '/capabilities', headers=headers).status_code, 403)
+        self.assertEqual(client.post(module.PREFIX + '/reload', headers=headers,
+                                     json={'confirm': True}).status_code, 403)
+        self.assertEqual(client.post(module.PREFIX + '/reload', headers={**headers, 'origin': self.LAN},
+                                     json={'confirm': True}).status_code, 202)
+        self.assertEqual(signaler.call_count, 1)
 
 
 class UnusablePublicUrlRouterTests(unittest.TestCase):
