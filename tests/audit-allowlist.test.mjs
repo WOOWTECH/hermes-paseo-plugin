@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { judge, ALLOWLIST } from './audit-allowlist.mjs';
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'audit-allowlist.mjs');
 
 const adv = (id, name, severity = 'low') => ({
   source: 1, name, title: 't', url: `https://github.com/advisories/${id}`, severity, range: '<9',
@@ -59,4 +66,25 @@ test('an unrelated package and its dependants fail', () => {
 test('a clean report passes and a malformed one fails', () => {
   assert.equal(judge(report({}), '2026-12-23').ok, true);
   assert.equal(judge({}, '2026-12-23').ok, false);
+  assert.equal(judge({ auditReportVersion: 2, vulnerabilities: [] }, '2026-12-23').ok, false);
+  assert.equal(judge({ auditReportVersion: 1, vulnerabilities: {} }, '2026-12-23').ok, false);
+});
+
+test('the CLI exits nonzero on a blocking report, also from an unusual path', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit allow #%20 中文-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const copy = join(dir, 'audit-allowlist.mjs');
+  copyFileSync(SCRIPT, copy);
+  const bad = join(dir, 'bad.json');
+  writeFileSync(bad, JSON.stringify(report({ qs: { severity: 'high', via: [adv('GHSA-zzzz-yyyy-xxxx', 'qs', 'high')] } })));
+  const good = join(dir, 'good.json');
+  writeFileSync(good, JSON.stringify(report({})));
+  for (const script of [SCRIPT, copy]) {
+    const b = spawnSync(process.execPath, [script, '--report', bad], { encoding: 'utf8' });
+    assert.equal(b.status, 1, b.stdout + b.stderr);
+    assert.match(b.stdout, /BLOCKING: qs/);
+    const g = spawnSync(process.execPath, [script, '--report', good], { encoding: 'utf8' });
+    assert.equal(g.status, 0, g.stdout + g.stderr);
+    assert.match(g.stdout, /audit ok/);
+  }
 });

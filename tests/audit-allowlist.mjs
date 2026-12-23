@@ -10,7 +10,8 @@
 // plugin is not affected, and an expiry. After the expiry the advisory counts
 // as a normal finding again. Do not add entries without the owner's approval.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const ALLOWLIST = [
   {
@@ -27,14 +28,14 @@ export const ALLOWLIST = [
 
 const advisoryId = (via) => {
   const url = typeof via.url === 'string' ? via.url : '';
-  const m = url.match(/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/);
-  return m ? m[0] : null;
+  const m = url.match(/\/(GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4})$/);
+  return m ? m[1] : null;
 };
 
 // Returns { ok, allowed: [...], blocking: [...] } for an `npm audit --json` report.
 export function judge(report, today = new Date().toISOString().slice(0, 10), allowlist = ALLOWLIST) {
   const vulns = report?.vulnerabilities;
-  if (!vulns || typeof vulns !== 'object') {
+  if (report?.auditReportVersion !== 2 || !vulns || typeof vulns !== 'object' || Array.isArray(vulns)) {
     return { ok: false, allowed: [], blocking: ['report has no vulnerabilities map (unexpected npm audit format)'] };
   }
   const active = allowlist.filter((e) => today <= e.expires);
@@ -82,7 +83,7 @@ function main(argv) {
     try {
       report = JSON.parse(r.stdout);
     } catch {
-      console.error(r.stderr || 'npm audit produced no JSON');
+      console.error(r.stderr || r.error?.message || 'npm audit produced no JSON');
       return 2;
     }
   }
@@ -94,6 +95,6 @@ function main(argv) {
   return ok ? 0 : 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }
