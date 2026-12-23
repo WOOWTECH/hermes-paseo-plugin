@@ -12,15 +12,25 @@ import { activate, status } from '../src/runtime.mjs';
 import { fixture } from './runtime-fixtures.mjs';
 import { installingNpm, stopFakeDaemons } from './fake-runtime.mjs';
 import { BRAND_SERVER_PATH } from '../src/brand-identity-patch.mjs';
+import { isolateFixtureProcesses, SCOPE_ENV } from './fixture-processes.mjs';
 
 // The profile layout of the add-on: nothing but HOME and HERMES_HOME is set, so every path is the default one.
+// Processes outside the fixture (a CI runner's own same-UID services) are not looked at, as in release-fixtures.mjs:
+// the plugin rightly refuses to remove a runtime it cannot prove unused, and such a process would make it refuse here.
 function addonProfile(t) {
   const f = fixture();
   delete process.env.HERMES_PASEO_STATE_DIR; delete process.env.HERMES_PASEO_RUNTIME_DIR;
+  const savedScope = process.env[SCOPE_ENV];
+  process.env[SCOPE_ENV] = f.dir;
+  const processes = isolateFixtureProcesses(f.dir);
   const trace = path.join(f.dir, 'trace.log');
   const marker = installingNpm(f.dir, trace), loc = locations();
   process.env.FAKE_PASEO_SERVER_FILE = path.join(runtimeDirectory(loc), BRAND_SERVER_PATH);
-  t.after(() => { stopFakeDaemons(loc); f.close(); });
+  t.after(() => {
+    stopFakeDaemons(loc); processes.close();
+    savedScope === undefined ? delete process.env[SCOPE_ENV] : process.env[SCOPE_ENV] = savedScope;
+    f.close();
+  });
   return { f, loc, marker };
 }
 const npmRuns = marker => fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8').trim().split('\n').filter(Boolean).length : 0;
@@ -100,14 +110,9 @@ test('restored without its runtime, the plugin installs it again on the next sta
 });
 
 test('without network the reinstall fails cleanly, leaves nothing that looks ready, and a later start recovers', async t => {
-  const f = fixture();
-  delete process.env.HERMES_PASEO_STATE_DIR; delete process.env.HERMES_PASEO_RUNTIME_DIR;
-  const loc = locations();
-  t.after(() => { stopFakeDaemons(loc); f.close(); });
   // First install with a working npm, then lose the runtime as a restore does.
-  installingNpm(f.dir, path.join(f.dir, 'trace.log'));
+  const { f, loc } = addonProfile(t);
   const npm = path.join(f.dir, 'bin/npm'), working = fs.readFileSync(npm);
-  process.env.FAKE_PASEO_SERVER_FILE = path.join(runtimeDirectory(loc), BRAND_SERVER_PATH);
   await activate();
   await containerStops(loc);
   fs.rmSync(loc.runtimeDir, { recursive: true, force: true });
