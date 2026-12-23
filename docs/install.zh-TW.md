@@ -208,7 +208,7 @@ known_plugin_toolsets:
 
 在 Paseo 插件頁按 **停止服務**，確認停止後重新整理；服務應保持停止。再按 **恢復服務**，確認回到就緒。這個操作保留配對設定與對話資料。
 
-從 HA 側欄開啟、沒填 `paseo_ingress_url` 時（0.1.5-rc.5 候選）：https 或 localhost／127.0.0.1 入口可以直接停止服務、停用、移除。純 http 入口（例如 `http://homeassistant.local:8123`、`http://192.168.x.x:8123`）的瀏覽器不送 Fetch Metadata，需要下面其中一項：(1) HA add-on 0.1.19（候選）在 Ingress 注入的證明，不必填網址；(2) 在 `paseo_ingress_url` 填這個瀏覽器網址，停止服務跟著插件生效，原生停用／移除則要等 add-on 內附的主機轉接層換成 rc.5 版（也在 0.1.19 候選）。
+從 HA 側欄開啟、沒填 `paseo_ingress_url` 時（0.1.5-rc.5 起）：https 或 localhost／127.0.0.1 入口可以直接停止服務、停用、移除。純 http 入口（例如 `http://homeassistant.local:8123`、`http://192.168.x.x:8123`）的瀏覽器不送 Fetch Metadata，需要下面其中一項：(1) HA add-on 0.1.19 起在 Ingress 注入的證明，不必填網址；(2) 在 `paseo_ingress_url` 填這個瀏覽器網址，停止服務跟著插件生效，原生停用／移除則要等 add-on 內附的主機轉接層換成 rc.5 版（0.1.19 起）。
 
 配置 0.1.4 主機介面時，Hermes Web 的 Disable／移除會先停止 daemon，確認後才執行原生操作。Hermes 0.22 的移除可能顯示為垃圾桶圖示，按下後須在確認視窗按 Delete。重新安裝同一 repo 並開啟 Enable after install，會沿用 plugin-data 中的配對及安裝識別。
 

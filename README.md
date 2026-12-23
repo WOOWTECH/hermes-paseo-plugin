@@ -1,6 +1,6 @@
 # Hermes Agent Connect
 
-Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.5**（候選版）。
+Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.5**。
 
 公開 repo：<https://github.com/WOOWTECH/hermes-paseo-plugin>。下載不需要 GitHub 帳號或 token。
 
@@ -10,12 +10,16 @@ Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin
 
 完整中文教學：[下載、安裝、部署與測試](docs/install.zh-TW.md)。
 
-**0.1.5-rc.5 候選版：https 或本機入口沒設 Ingress 網址也能停止、停用、移除；純 http 的 HA 側欄要搭配 add-on 0.1.19（候選）的 Ingress 證明，或先設定 `paseo_ingress_url`**：從 HA 側欄（Ingress）開啟、`paseo_ingress_url` 留空時，rc.4 裝得上，但配對、停止服務與原生停用、移除都回 403 `ORIGIN_DENIED`。rc.5 只放寬「關閉方向」（插件 `/stop` 與主機轉接層攔下的原生 Disable／Delete），配對、啟動、儲存標的、relay、驗收與 Dashboard 重載照舊精確比對。放寬分兩條：
+**0.1.5-rc.5：https 或本機入口沒設 Ingress 網址也能停止、停用、移除；純 http 的 HA 側欄要搭配 add-on 0.1.19 的 Ingress 證明，或先設定 `paseo_ingress_url`**：從 HA 側欄（Ingress）開啟、`paseo_ingress_url` 留空時，rc.4 裝得上，但配對、停止服務與原生停用、移除都回 403 `ORIGIN_DENIED`。rc.5 只放寬「關閉方向」（插件 `/stop` 與主機轉接層攔下的原生 Disable／Delete），配對、啟動、儲存標的、relay、驗收與 Dashboard 重載照舊精確比對。放寬分兩條：
 
 - **瀏覽器證明同源**：已登入、瀏覽器送出 `Sec-Fetch-Site: same-origin`、`Sec-Fetch-Mode: cors`（或 `same-origin`）且 Origin 格式正確時放行，不再要求 Origin 等於設定的網址。瀏覽器只對 https、`localhost`、`127.0.0.1` 送這些標頭，所以**只有這類入口**單靠 rc.5 就能停、拆。
-- **HA Ingress 證明**（要 HA add-on 0.1.19 候選）：add-on 的 nginx 在 Ingress 轉送時注入 `X-Forwarded-Woow-Ingress-Proof`（每次開機產生的秘密，檔案路徑在 `HERMES_PASEO_INGRESS_PROOF_FILE`）。已登入、證明正確、Origin 等於 HA 設的 `X-Forwarded-Proto://X-Forwarded-Host`、`Sec-Fetch-Site` 沒送或是 same-origin 時放行。最常見的純 http HA（`http://homeassistant.local:8123`、`http://192.168.x.x:8123`）靠這條才能不填網址就停、拆。沒有這個變數的主機（Podman、k3s、PaaS）行為不變。
+- **HA Ingress 證明**（要 HA add-on 0.1.19）：add-on 的 nginx 在 Ingress 轉送時注入 `X-Forwarded-Woow-Ingress-Proof`（每次開機產生的秘密，檔案路徑在 `HERMES_PASEO_INGRESS_PROOF_FILE`）。已登入、證明正確、Origin 等於 HA 設的 `X-Forwarded-Proto://X-Forwarded-Host`、`Sec-Fetch-Site` 沒送或是 same-origin 時放行。最常見的純 http HA（`http://homeassistant.local:8123`、`http://192.168.x.x:8123`）靠這條才能不填網址就停、拆。沒有這個變數的主機（Podman、k3s、PaaS）行為不變。
 
-其他情況照舊：沒有 Fetch Metadata 也沒有證明的請求（純 http）要精確比對允許清單，允許清單是空的時一律拒絕。原生 Disable／Delete 不再要求一定要有 Fetch Metadata，所以純 http 入口在 `paseo_ingress_url` 填對、或用自動推出的 `http://<IP>:9119` 時，也能停用、移除。**在 add-on 0.1.19 發布前**，純 http 的 HA 側欄要先在「Woow Hermes Agent 設定 → `paseo_ingress_url`」填瀏覽器網址：插件 `/stop` 跟著插件生效，原生 Disable／Delete 則要等 add-on 內附的轉接層換成 rc.5 版。Agent Connect 頁會在配對前比對 `/status` 新增的 `allowedOrigins` 與網址列；入口不在清單時先提示要在「Woow Hermes Agent 設定 → `paseo_ingress_url`」（Podman：`HERMES_PASEO_EXTRA_ORIGIN`）填哪個網址，並提供複製按鈕。頁面的版本字樣改為 rc.5，教學按鈕改開 GitHub 會顯示成網頁的[安裝文件配對一節](docs/install.zh-TW.md#5-從-hermes-配對到-paseo)；有截圖的 [docs/pairing-guide/](docs/pairing-guide/) 要下載整個資料夾後開 `index.html`。runtime 不變（`0.11.2-r4`）。`host/dashboard_control.py` 有改，HA add-on、Podman、k3s 與 PaaS chart 內附的副本要各自換版後，原生 Disable／Delete 的修正才會生效；`/stop` 與頁面提示跟著插件更新。
+其他情況照舊：沒有 Fetch Metadata 也沒有證明的請求（純 http）要精確比對允許清單，允許清單是空的時一律拒絕。原生 Disable／Delete 不再要求一定要有 Fetch Metadata，所以純 http 入口在 `paseo_ingress_url` 填對、或用自動推出的 `http://<IP>:9119` 時，也能停用、移除。**HA add-on 0.1.18 以前**，純 http 的 HA 側欄要先在「Woow Hermes Agent 設定 → `paseo_ingress_url`」填瀏覽器網址：插件 `/stop` 跟著插件生效，原生 Disable／Delete 則要等 add-on 內附的轉接層換成 rc.5 版。Agent Connect 頁會在配對前比對 `/status` 新增的 `allowedOrigins` 與網址列；入口不在清單時先提示要在「Woow Hermes Agent 設定 → `paseo_ingress_url`」（Podman：`HERMES_PASEO_EXTRA_ORIGIN`）填哪個網址，並提供複製按鈕。頁面的版本字樣改為 rc.5，教學按鈕改開 GitHub 會顯示成網頁的[安裝文件配對一節](docs/install.zh-TW.md#5-從-hermes-配對到-paseo)；有截圖的 [docs/pairing-guide/](docs/pairing-guide/) 要下載整個資料夾後開 `index.html`。runtime 不變（`0.11.2-r4`）。`host/dashboard_control.py` 有改，HA add-on、Podman、k3s 與 PaaS chart 內附的副本要各自換版後，原生 Disable／Delete 的修正才會生效；`/stop` 與頁面提示跟著插件更新。
+
+rc.5 在 HAOS 測試機（HA 2026.12.2）搭配 add-on 0.1.19 實測過：純 http、非 localhost 網址、`paseo_ingress_url` 留空時，「停止服務」、原生 Disable／Delete 都成功；跨站與同站異埠的偽造請求仍被擋，配對仍要精確網址。還原時備份不含 runtime（add-on 0.1.19 起排除）：下次啟動會重新安裝 runtime，配對與設定保留（`tests/restore-without-runtime.test.mjs`）。
+
+**已知相依公告（rc.5 不處理）**：鎖定的 `hono 4.13.16` 在 2026-12-22 被列入 [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m)（低風險，修在 4.13.26）。問題只出在 hono 的 AWS Lambda／Lambda@Edge 轉接器；Paseo daemon 用的是 `@hono/node-server`，不載入這兩個轉接器，所以插件不受影響。CI 的「Locked dependency audit」會因此顯示失敗；換 hono 版本會產生新的 runtime revision，另出一版處理。
 
 **0.1.5-rc.4：Hermes 0.23.6 與安全 runtime**：保留 Paseo **0.11.2**，僅更新鎖定的 `cross-spawn 7.1.1`、`semver 7.8.6`、`ws 8.23.0`；新 runtime 為 `0.11.2-r4-6ed7631fdc1b`。保留 r3 與 r2 回滾，先準備成功再停止舊服務。主機 launcher 保留原生 `--run-module` 並先載入 `hermes_bootstrap`。兩份 manifest 的完整 hash、CI 與升級契約見[runtime 審核文件](docs/runtime-security-refresh.md)。平台需另行審核新 pair 與 adapter，不能繞過既有允許清單。此版不提供 Smart 推播；官方 Hermes Mobile 的通知由另一個 connector 處理，見[通知相容性](docs/notification-compatibility.md)。
 

@@ -1,5 +1,20 @@
 # Hermes Paseo 驗收紀錄
 
+## 0.1.5-rc.5：關閉方向放寬與 HA Ingress 證明（2026-12-23，HAOS 測試機）
+
+測試機：HAOS 18.1、HA 2026.12.2、Supervisor 2026.12.4，搭配 add-on `0.1.19-candidate.4e8c774`（內附本版 `host/` 四檔，與 `f2867ffb` 逐位元相同）。瀏覽器用 `http://haos32.test`（非 https、非 localhost），`paseo_ingress_url` 留空。
+
+| 項目 | 結果 |
+|---|---|
+| 非可信來源 | 184 筆相關請求帶 `Sec-Fetch-Site` 的 0 筆；頂層與 Ingress iframe 的 `isSecureContext` 都是 false |
+| 原生 Disable／Delete（rc.4 與 rc.5 各一次） | 200；之後列表顯示停用、刪除後列表沒有這個插件 |
+| rc.5「停止服務」 | 200，daemon 停止，15 秒內沒有被拉起 |
+| rc.5 配對 | 按鈕停用，畫面點名 `paseo_ingress_url` 並顯示目前網址 |
+| 偽造請求 | 跨站 401、同站異埠 403，之後插件仍在執行；頁面自加的證明標頭被 nginx 覆蓋（Disable 200） |
+| 備份不含 runtime | 兩份候選部分備份 runtime 0 項、連結 0 |
+
+單元測試新增 `tests/restore-without-runtime.test.mjs`（還原後重裝 runtime、配對與設定保留；沒網路時失敗乾淨、之後可恢復）。CI 的「Locked dependency audit」因 `hono 4.13.16` 的 GHSA-fchq-xxfc-3c5m（2026-12-22 公告，低風險，只影響 Lambda 轉接器）顯示失敗；runtime 內的 `@getpaseo/server`、`@getpaseo/cli`、`@hono/node-server`、`@modelcontextprotocol/sdk` 都沒有載入 `hono/aws-lambda` 或 `hono/lambda-edge`。換 hono 版本另出一版。
+
 ## 0.1.5-rc.2：安全 runtime 與停止前準備（2026-11-26，本機）
 
 基於 Step1 `d63578d`；runtime／橋接／UI 核心檢查點為 `3e034d4`。Paseo 維持 **0.11.2**，Hermes 的 `extends: acp` provider 與模型／mode 程式碼不變，目標相容版本仍為 Hermes **0.22.5**。只更新 `hono 4.13.13 → 4.13.16` 與 `@hono/node-server 2.1.4 → 2.1.6`；lock diff 沒有其他套件變更。新 revision 為 `0.11.2-r3-523d451cc096`，完整 manifest hash 見[維運文件](operations.zh-TW.md#paas-自動更新器與本版)。

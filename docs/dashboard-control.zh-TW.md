@@ -28,7 +28,7 @@ Paseo 頁提供「重載 Dashboard → 確認重載」。主機端確認請求�
 - 配對、啟動、儲存標的、relay、驗收與主機重載不適用這條規則，仍要精確 Origin。
 - `/status` 會回傳 `allowedOrigins`（精確允許值），Agent Connect 頁只用來在按鈕前提示要設定哪個網址，不作為授權依據。
 
-純 http 的 HA 側欄不送 Fetch Metadata，上面那條規則幫不上忙。HA add-on 0.1.19（候選）起另有一條只給關閉方向的規則（插件 `/stop` 與主機轉接層的原生停用、移除共用 `host/dashboard_control.py` 的 `ingress_proof_attests`）：
+純 http 的 HA 側欄不送 Fetch Metadata，上面那條規則幫不上忙。HA add-on 0.1.19 起另有一條只給關閉方向的規則（插件 `/stop` 與主機轉接層的原生停用、移除共用 `host/dashboard_control.py` 的 `ingress_proof_attests`）：
 
 - add-on 的 nginx Ingress server（只接受 Supervisor 連線）每次轉送都把 `X-Forwarded-Woow-Ingress-Proof` 設成每次開機產生的秘密，蓋掉用戶端送來的同名標頭；秘密存在只有 hermes 帳號讀得到的 0600 檔，路徑放在 `HERMES_PASEO_INGRESS_PROOF_FILE`。標頭名稱用 `x-forwarded-` 開頭，是因為 Hermes core 轉送到別的 gateway 時會丟掉 `x-forwarded-*`，秘密不會被帶出這台機器。
 - 放行條件全部要成立：已登入；證明等於檔案內容（64 碼小寫 hex，constant-time 比對）；`Origin` 等於 HA Core 設的 `X-Forwarded-Proto://X-Forwarded-Host`（同主機其他埠的頁面發 simple request 加不了這些標頭）；`Sec-Fetch-Site` 沒送或是 `same-origin`。任何一條不成立就回到上面的規則。
