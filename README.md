@@ -19,7 +19,7 @@ Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin
 
 rc.5 在 HAOS 測試機（HA 2026.12.2）搭配 add-on 0.1.19 實測過：純 http、非 localhost 網址、`paseo_ingress_url` 留空時，「停止服務」、原生 Disable／Delete 都成功；跨站與同站異埠的偽造請求仍被擋；配對沒有放寬（rc.5 在網址不在允許清單時直接停用配對按鈕並說明要填的網址）。還原時備份不含 runtime（add-on 0.1.19 起排除）：下次啟動會重新安裝 runtime，配對與設定保留（`tests/restore-without-runtime.test.mjs`）。
 
-**已知相依公告（rc.5 不處理）**：鎖定的 `hono 4.13.16` 在 2026-12-22 被列入 [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m)（低風險，修在 4.13.26）。問題只出在 hono 的 AWS Lambda／Lambda@Edge 轉接器；runtime 裡用到 hono 的套件（MCP SDK 的 `@hono/node-server`、`@anthropic-ai/claude-agent-sdk` 等）都不載入這兩個轉接器，所以插件不受影響。CI 的「Locked dependency audit」會因此顯示失敗；換 hono 版本會產生新的 runtime revision，另出一版處理。
+**已知相依公告（rc.5 不處理）**：鎖定的 `hono 4.13.16` 在 2026-12-22 被列入 [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m)（低風險，修在 4.13.26）。問題只出在 hono 的 AWS Lambda／Lambda@Edge 轉接器；runtime 裡用到 hono 的套件（MCP SDK 的 `@hono/node-server`、`@anthropic-ai/claude-agent-sdk` 等）都不載入這兩個轉接器，所以插件不受影響。CI 的「Locked dependency audit」改用 `tests/audit-allowlist.mjs`：只放行這一個公告（負責人 2026-12-23 同意），**2027-01-31 到期**後自動恢復成失敗；其他任何公告照常擋下。換 hono 版本會產生新的 runtime revision，另出一版處理。
 
 **0.1.5-rc.4：Hermes 0.23.6 與安全 runtime**：保留 Paseo **0.11.2**，僅更新鎖定的 `cross-spawn 7.1.1`、`semver 7.8.6`、`ws 8.23.0`；新 runtime 為 `0.11.2-r4-6ed7631fdc1b`。保留 r3 與 r2 回滾，先準備成功再停止舊服務。主機 launcher 保留原生 `--run-module` 並先載入 `hermes_bootstrap`。兩份 manifest 的完整 hash、CI 與升級契約見[runtime 審核文件](docs/runtime-security-refresh.md)。平台需另行審核新 pair 與 adapter，不能繞過既有允許清單。此版不提供 Smart 推播；官方 Hermes Mobile 的通知由另一個 connector 處理，見[通知相容性](docs/notification-compatibility.md)。
 
@@ -131,7 +131,7 @@ python3 ~/.hermes/plugins/hermes-paseo/bin/configure-origin.py https://hermes.ex
 node --test tests/*.test.mjs
 python -m unittest discover -s tests -p 'test_*.py'
 node --check dashboard/dist/index.js
-npm audit --omit=dev --prefix runtime
+node tests/audit-allowlist.mjs runtime   # npm audit，只放行清單內未到期的公告
 ```
 
 需要 `python3`（3.11+）在 `PATH` 上：`tests/target-parity.test.mjs` 以 `python3` 讀取橋接檔的標的表，與 Node 端及 Dashboard 的三份表比對；Python 單元測試另需 `fastapi`、`httpx` 與 `PyYAML`（CI 安裝同一組）。
