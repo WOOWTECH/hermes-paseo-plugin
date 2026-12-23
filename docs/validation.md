@@ -13,7 +13,7 @@
 | 偽造請求 | 跨站 401、同站異埠 403，之後插件仍在執行；頁面自加的證明標頭被 nginx 覆蓋（Disable 200） |
 | 備份不含 runtime | 兩份候選部分備份 runtime 0 項、連結 0 |
 
-單元測試新增 `tests/restore-without-runtime.test.mjs`（還原後重裝 runtime、配對與設定保留；沒網路時失敗乾淨、之後可恢復）。CI 的「Locked dependency audit」因 `hono 4.13.16` 的 GHSA-fchq-xxfc-3c5m（2026-12-22 公告，低風險，只影響 Lambda 轉接器）顯示失敗；runtime 內的 `@getpaseo/server`、`@getpaseo/cli`、`@hono/node-server`、`@modelcontextprotocol/sdk` 都沒有載入 `hono/aws-lambda` 或 `hono/lambda-edge`。換 hono 版本另出一版。
+單元測試新增 `tests/restore-without-runtime.test.mjs`（還原後重裝 runtime、配對與設定保留；沒網路時失敗乾淨、之後可恢復）。CI 的「Locked dependency audit」因 `hono 4.13.16` 的 GHSA-fchq-xxfc-3c5m（2026-12-22 公告，低風險，只影響 Lambda 轉接器）顯示失敗；以 lockfile 找出依賴 hono 的套件（含 `@hono/node-server`、`@modelcontextprotocol/sdk`、`@anthropic-ai/claude-agent-sdk`），連同 `@getpaseo/server`、`@getpaseo/cli` 下載原始碼檢查，都沒有引用 `hono/aws-lambda` 或 `hono/lambda-edge`。換 hono 版本另出一版。
 
 ## 0.1.5-rc.2：安全 runtime 與停止前準備（2026-11-26，本機）
 
