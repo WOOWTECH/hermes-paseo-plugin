@@ -122,7 +122,9 @@ jobs:
         with:
           node-version: '26'
       - name: Audit the runtime lockfile
-        run: npm audit --omit=dev --prefix runtime
+        # Fails on every finding except the expiring entries in
+        # tests/audit-allowlist.mjs (owner-approved, one advisory each).
+        run: node tests/audit-allowlist.mjs runtime
       - name: Audit the browser fixture lockfile
         if: ${{ !cancelled() }}
         run: npm audit --omit=dev --prefix tests/ui-browser-deps

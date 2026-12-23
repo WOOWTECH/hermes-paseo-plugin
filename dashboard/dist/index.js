@@ -7,8 +7,10 @@
   const { useState, useEffect } = SDK.hooks || React;
   const h = React.createElement;
   const BASE = "/api/plugins/hermes-paseo";
-  const PLUGIN_VERSION = "0.1.5-rc.3";
-  const PAIRING_GUIDE = "https://hermes-agent-connect-pairing.elmolin47.chatgpt.site/";
+  const PLUGIN_VERSION = "0.1.5-rc.5";
+  // GitHub renders this Markdown page (section 5, pairing). A folder link would show a file list and the
+  // illustrated docs/pairing-guide/index.html as source; that section links the guide as a folder to download and open.
+  const PAIRING_GUIDE = "https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/install.zh-TW.md#5-%E5%BE%9E-hermes-%E9%85%8D%E5%B0%8D%E5%88%B0-paseo";
   const STORAGE = "hermes-paseo:ui:v1";
   const PAUSED = new Set(["disabled", "paused", "stopped", "stopping"]);
   const COMPANIONS = new Set(["claude", "codex", "pi"]);
@@ -48,6 +50,22 @@
     CONNECTION_STATE_CORRUPT: "連線標的的紀錄無法辨識，沒有啟動。請在下方重新選擇並儲存連線標的。"
   };
   function startFailure(code) { return typeof code === "string" && Object.prototype.hasOwnProperty.call(START_FAILURES, code) ? START_FAILURES[code] : null; }
+  // Browser entries. The server's check_origin is the authority; the page only compares the exact origins /status
+  // lists with the address bar, to explain a refusal before (and after) a click. Nothing here is ever sent back.
+  function originOf(value) {
+    if (typeof value !== "string" || !value || value.length > 2048) return null;
+    try {
+      const url = new URL(value);
+      return (url.protocol === "http:" || url.protocol === "https:") && url.origin !== "null" ? url.origin : null;
+    } catch (_) { return null; }
+  }
+  function browserOrigin() { return originOf(window.location && window.location.origin); }
+  // true: this entry may pair. false: it may not. null: unknown (an older backend, or no usable address).
+  function entryAllowed(status) {
+    const here = browserOrigin();
+    if (!here || !status || !status.allowedOrigins) return null;
+    return status.allowedOrigins.includes(here);
+  }
   let markers = { started: [], guided: [], paused: false };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(STORAGE));
@@ -80,7 +98,7 @@
     return ({
       RESTART: "外掛 API 尚未載入。請使用下方「重載 Dashboard」，完成後會自動回到配對頁。",
       AUTH: "Dashboard 登入已過期，請重新整理頁面並登入。",
-      FORBIDDEN: "操作被拒絕。請確認 hermes-paseo 已啟用且登入有效；若使用反向代理，請由管理者確認正式網址設定。",
+      FORBIDDEN: "操作被拒絕。請確認 hermes-paseo 已啟用且登入有效。若是從 Home Assistant 側欄、區網位址或反向代理開啟，可能是這個網址不在允許清單，請依下方說明設定。",
       BUSY: "服務仍在處理上一項操作，請稍後重試。",
       PAIR: "配對服務沒有傳回有效的官方連結，請重新產生。",
       DATA: "服務傳回的狀態格式不完整，請重新檢查。",
@@ -160,6 +178,9 @@
       connectionCode: typeof value.connectionCode === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(value.connectionCode) ? value.connectionCode : null,
       activeTarget: knownTarget(value.activeTarget) ? value.activeTarget : null,
       configurationPending: value.configurationPending === true,
+      // Absent from an older backend: then nothing is compared and no warning is shown.
+      allowedOrigins: Array.isArray(value.allowedOrigins) && value.allowedOrigins.length
+        ? value.allowedOrigins.slice(0, 4).map(originOf).filter(Boolean) : null,
       providers: value.providers.filter(row => row && typeof row.provider === "string").map(row => ({
         provider: row.provider, label: text(row.label, row.provider), status: row.status,
         available: row.available, installed: row.installed
@@ -170,7 +191,7 @@
   }
   const subscribers = new Set();
   const modelReads = new Set();
-  let state = { status: null, reading: false, busy: null, stopping: false, error: null, readError: null, pairUrl: null, targetDraft: null, acceptance: null, acceptanceJob: null, acceptanceUncertain: false };
+  let state = { status: null, reading: false, busy: null, stopping: false, error: null, forbidden: false, readError: null, pairUrl: null, targetDraft: null, acceptance: null, acceptanceJob: null, acceptanceUncertain: false };
   let pollTimer = null;
   let statusFlight = null;
   let revision = 0;
@@ -309,7 +330,7 @@
         startAttempted = false;
         resuming = false;
         recoveryAttempted = false;
-        publish({ status: null, readError: null, error: null, pairUrl: null, targetDraft: null, acceptance: null, acceptanceJob: null,
+        publish({ status: null, readError: null, error: null, forbidden: false, pairUrl: null, targetDraft: null, acceptance: null, acceptanceJob: null,
           acceptanceUncertain: state.acceptanceUncertain || jobPending(state.acceptanceJob) || state.busy === "acceptance" });
       } else schedule();
     };
@@ -352,8 +373,8 @@
     // A stop can run during a slow GET or start. Old reads/results cannot undo it.
     cancelReads();
     const actionRevision = revision;
-    publish(name === "stop" ? { stopping: true, error: null, pairUrl: null, acceptance: null } :
-      { busy: name, error: null, acceptance: name === "acceptance" ? null : state.acceptance,
+    publish(name === "stop" ? { stopping: true, error: null, forbidden: false, pairUrl: null, acceptance: null } :
+      { busy: name, error: null, forbidden: false, acceptance: name === "acceptance" ? null : state.acceptance,
         acceptanceJob: name === "acceptance" ? null : state.acceptanceJob,
         // Until a receipt arrives, a lost response must never unlock a duplicate paid submission.
         acceptanceUncertain: name === "acceptance" || state.acceptanceUncertain,
@@ -377,8 +398,8 @@
         if (name === "start") resuming = false;
         if (name === "acceptance") {
           const uncertain = ["REQUEST", "DATA", "BUSY"].includes(error.code);
-          publish({ acceptanceUncertain: uncertain, error: uncertain ? null : errorCopy(error) });
-        } else publish({ error: errorCopy(error) });
+          publish({ acceptanceUncertain: uncertain, error: uncertain ? null : errorCopy(error), forbidden: error.code === "FORBIDDEN" });
+        } else publish({ error: errorCopy(error), forbidden: error.code === "FORBIDDEN" });
       }
     } finally {
       if (name === "stop") publish({ stopping: false });
@@ -596,6 +617,32 @@
       mode !== "confirm" && button(mode === "waiting" ? "正在重載…" : "重載 Dashboard",
         () => setMode("confirm"), blocked || !capability || capability.supported !== true || operation.running || mode === "checking" || mode === "unavailable", true));
   }
+  // Where to name this browser entry. Shown before pairing when /status says the entry is not allowed, and after a
+  // refused action unless /status says the entry is allowed (then the origin was not the reason).
+  function OriginHelp({ warning }) {
+    const here = browserOrigin();
+    const [copied, setCopied] = useState(null);
+    async function copy() {
+      try {
+        await window.navigator.clipboard.writeText(here);
+        setCopied("已複製");
+      } catch (_) { setCopied("無法自動複製，請手動選取上方網址"); }
+    }
+    return h("div", { className: warning ? "hp-notice hp-origin" : "hp-error hp-origin", role: warning ? "status" : "alert" },
+      h("p", null, warning
+        ? "這個入口還不能配對：瀏覽器網址不在 Agent Connect 允許的網址清單。請管理者先把下面的網址加進設定並重新啟動，再產生配對連結。"
+        : "這個入口的網址可能不在 Agent Connect 允許的網址清單。請管理者把下面的網址加進設定並重新啟動後再試。"),
+      h("ul", null,
+        h("li", null, "Home Assistant：設定 → 附加元件 → Woow Hermes Agent 設定 → paseo_ingress_url"),
+        h("li", null, "Podman：hermes.env 的 HERMES_PASEO_EXTRA_ORIGIN"),
+        h("li", null, "PaaS／Kubernetes：服務的公開網址（HERMES_DASHBOARD_PUBLIC_URL），請洽平台管理者")),
+      h("p", { className: "hp-small" }, "目前的網址："),
+      h("div", { className: "hp-actions" },
+        h("code", { className: "hp-origin-value" }, here || "（無法取得目前網址）"),
+        here && button("複製網址", () => void copy(), false, true)),
+      copied && h("p", { className: "hp-small", role: "status" }, copied),
+      h("p", { className: "hp-muted hp-small" }, "只填協定、主機與連接埠（例如 http://homeassistant.local:8123），不要加路徑。目前只能填一個額外網址。從 https 或本機（localhost、127.0.0.1）網址開啟時，「停止服務」不受這項設定影響；從純 http 的區網網址開啟時，停止服務也需要先設定。"));
+  }
   function Page() {
     const snapshot = useSnapshot("page");
     const status = snapshot.status;
@@ -623,13 +670,15 @@
     // A saved target waits for a stop and start, an unsaved one has not been saved, and a record that cannot be read
     // names no target: none of them pairs.
     const pairBlocked = pending || targetDirty || unreadable;
+    const allowedEntry = entryAllowed(status);
     return h("div", { className: "hermes-paseo hp-page", lang: "zh-Hant" },
       h("header", { className: "hp-title" }, h("div", null, h("p", { className: "hp-eyebrow" }, "HERMES × AGENT CONNECT"),
         h("h1", null, "Agent Connect"), h("p", { className: "hp-muted" }, "選擇 Woowtech Smart、Apporo Smart 或 Paseo，配對這台 Hermes，從其他裝置繼續對話。"),
         h("p", { className: "hp-small hp-version" }, "Agent Connect 外掛 " + PLUGIN_VERSION + (status && status.runtimeVersion ? " · Paseo 底層執行環境 " + status.runtimeVersion : "")),
-        h("a", { className: "hp-button hp-secondary hp-manual", href: PAIRING_GUIDE, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, "三平台配對與實測教學")),
+        h("a", { className: "hp-button hp-secondary hp-manual", href: PAIRING_GUIDE, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, "安裝與配對教學")),
         h("span", { className: "hp-badge", role: "status", "aria-live": "polite" }, phaseCopy(snapshot))),
       errors.map(message => h("div", { key: message, className: "hp-error", role: "alert" }, message)),
+      snapshot.forbidden && allowedEntry !== true && h(OriginHelp, { warning: false }),
       h(DashboardReload, { blocked: !!snapshot.busy || snapshot.stopping ||
         !!(status && ["installing", "starting", "stopping"].includes(status.phase)) }),
       h("section", { className: "hp-card", "aria-label": "安裝與服務" },
@@ -685,6 +734,7 @@
             ? "目前的服務仍是舊標的：請先結束使用中的對話，按「停止服務」，待停止完成再按「恢復服務」，之後重新產生「" + saved.label + "」的配對連結。已配對的裝置不會被撤銷，切回原標的後仍可使用。"
             : "新的連線標的「" + saved.label + "」會在下次啟動服務時套用。")),
         !reachable && h("p", { className: "hp-muted" }, paused ? "確認停止完成並恢復服務後，即可配對。" : "正在等待服務就緒，無須允許自動彈出視窗。"),
+        allowedEntry === false && !(snapshot.forbidden) && h(OriginHelp, { warning: true }),
         button(snapshot.busy === "pair" ? "正在產生連結…" : snapshot.pairUrl ? "重新產生配對連結" : "產生配對連結", () => void action("pair"), !reachable || busy || !!snapshot.readError || pairBlocked),
         snapshot.pairUrl && h("a", { className: "hp-button hp-link", href: snapshot.pairUrl, target: "_blank",
           rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, "使用配對連結開啟 " + saved.label),

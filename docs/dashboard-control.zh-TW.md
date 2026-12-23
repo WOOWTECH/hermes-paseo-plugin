@@ -18,7 +18,22 @@ Paseo 頁提供「重載 Dashboard → 確認重載」。主機端確認請求�
 
 管理者可在 Dashboard 程序環境設定 `HERMES_PASEO_INGRESS_ORIGIN=https://ha.example:8123`，額外允許一個精確的 Home Assistant 瀏覽器 Origin。只接受 `http://主機[:port]` 或 `https://主機[:port]`；不得包含帳密、路徑（包括結尾 `/`）、query、fragment、萬用字元或多個網址。不要填入 `/api/hassio_ingress/...` 路徑。未使用時請省略此環境變數；明確設成空字串或格式錯誤會拒絕請求，不會忽略設定繼續執行。
 
-原有 `HERMES_DASHBOARD_PUBLIC_URL` 與 profile 私有 `dashboard-origin.json` 仍保留 LAN／正式公開網址，不會被 Ingress Origin 覆寫。插件 API、主機重載及原生 Web 停用／移除共用相同的兩個允許 Origin；仍要求原生登入、Fetch Metadata、既有 profile query 與 body 驗證，不採用請求中的 `Forwarded`／`X-Forwarded-*` 作為 Origin 授權依據。變更環境設定後須由管理者重新啟動 Dashboard 程序。
+原有 `HERMES_DASHBOARD_PUBLIC_URL` 與 profile 私有 `dashboard-origin.json` 仍保留 LAN／正式公開網址，不會被 Ingress Origin 覆寫。插件 API、主機重載及原生 Web 停用／移除共用相同的兩個允許 Origin；仍要求原生登入、既有 profile query 與 body 驗證，不採用請求中的 `Forwarded`／`X-Forwarded-*` 作為 Origin 授權依據。變更環境設定後須由管理者重新啟動 Dashboard 程序。
+
+0.1.5-rc.5 起，「關閉方向」的三個動作（插件 `/stop`、原生 Web 停用、移除）另有一條放行規則：已登入，而且瀏覽器送出 `Sec-Fetch-Site: same-origin`、`Sec-Fetch-Mode: cors` 或 `same-origin`、Origin 格式正確時，不再要求 Origin 是上面兩個允許值之一。這是為了讓從 HA 側欄開啟、還沒填 `paseo_ingress_url` 的會員也能停掉、拆掉插件（原生安裝只要登入，rc.4 會變成裝得上、拆不掉）。限制如下：
+
+- 瀏覽器只對 https、localhost、127.0.0.1 這類可信網址送 Fetch Metadata。純 http 的區網入口不送，這時仍要精確比對允許值；允許值是空的（public URL 沒設或格式錯）又沒有 Fetch Metadata，一律拒絕。同一主機其他連接埠的純 http 頁面跟 Dashboard 同站，會帶著 session cookie 送出不需預檢的 POST，精確比對是擋它的唯一防線。
+- 原生停用／移除不再要求一定要有 Fetch Metadata：純 http 入口只要 Origin 精確吻合就能停用、移除。
+- `cross-site`／`same-site`、`navigate`／`no-cors`、只有 `Sec-Fetch-Site` 沒有 `Sec-Fetch-Mode`、格式錯的 Origin，照舊拒絕。
+- 配對、啟動、儲存標的、relay、驗收與主機重載不適用這條規則，仍要精確 Origin。
+- `/status` 會回傳 `allowedOrigins`（精確允許值），Agent Connect 頁只用來在按鈕前提示要設定哪個網址，不作為授權依據。
+
+純 http 的 HA 側欄不送 Fetch Metadata，上面那條規則幫不上忙。HA add-on 0.1.19 起另有一條只給關閉方向的規則（插件 `/stop` 與主機轉接層的原生停用、移除共用 `host/dashboard_control.py` 的 `ingress_proof_attests`）：
+
+- add-on 的 nginx Ingress server（只接受 Supervisor 連線）每次轉送都把 `X-Forwarded-Woow-Ingress-Proof` 設成每次開機產生的秘密，蓋掉用戶端送來的同名標頭；秘密存在只有 hermes 帳號讀得到的 0600 檔，路徑放在 `HERMES_PASEO_INGRESS_PROOF_FILE`。標頭名稱用 `x-forwarded-` 開頭，是因為 Hermes core 轉送到別的 gateway 時會丟掉 `x-forwarded-*`，秘密不會被帶出這台機器。
+- 放行條件全部要成立：已登入；證明等於檔案內容（64 碼小寫 hex，constant-time 比對）；`Origin` 等於 HA Core 設的 `X-Forwarded-Proto://X-Forwarded-Host`（同主機其他埠的頁面發 simple request 加不了這些標頭）；`Sec-Fetch-Site` 沒送或是 `same-origin`。任何一條不成立就回到上面的規則。
+- 有設定這個變數時，重複的證明標頭回 400；證明正確時，重複的 `X-Forwarded-Host`／`X-Forwarded-Proto` 也回 400。沒設定這個變數的主機（Podman、k3s、PaaS）行為完全不變，重複的證明標頭也不會變成 400。
+- 格式錯的 `HERMES_PASEO_INGRESS_ORIGIN` 照舊拒絕（插件 400、主機 503），證明也蓋不過。配對、啟動、儲存標的、relay、驗收與主機重載不看證明。
 
 ## Kubernetes 主機準備
 

@@ -74,7 +74,7 @@
             <p>12-21：在隔離的測試環境，用平台替範本 14 最小方案組出來的同一組設定，全新開了幾台服務，照會員的路徑操作。12-22 04:15–05:05：在正式站用<strong>後台指令</strong>下單範本 14 最便宜的 K3s 方案（7 天試用、扣 0 點、真正的對外網址），會員可用條件 8／8 通過（作者實測加非作者重驗），測完已整台刪除。</p>
             <ul>
               <li>Dashboard 登入、匿名呼叫被拒（401）、Gateway 帶金鑰回 200、不帶回 401。</li>
-              <li>用 Dashboard 的 <em>Install from GitHub</em> 裝 Agent Connect：裝到 0.1.5-rc.4（預設分支 main，main 是 rc.4 加上只改文件的 commit），啟動後 Paseo 執行環境是 <code>0.11.2-r4-6ed7631fdc1b</code>。</li>
+              <li>用 Dashboard 的 <em>Install from GitHub</em> 裝 Agent Connect：裝到預設分支 main（教學撰寫時是 rc.4；2026-12-23 起是 rc.5，runtime 相同），啟動後 Paseo 執行環境是 <code>0.11.2-r4-6ed7631fdc1b</code>。</li>
               <li>三個標的（Paseo、Woowtech Smart、Apporo Smart）都拿得到配對連結，relay 驗證也通過。</li>
               <li>服務重啟後的行為（沒有主機介面時不會自己啟動、開 Dashboard 會自動恢復一次），以及剛啟動時 Gateway 可能短暫回 502，見<a href="#restart">服務重啟之後</a>。</li>
               <li>12-22 正式站試用服務：用 <em>Install from GitHub</em> 裝到 main、三個標的都拿到配對連結、重啟後從 Agent Connect 頁約 1–3 秒自動恢復。</li>
@@ -174,7 +174,7 @@
             <h3>方法 B（建議）：Dashboard 的 Plugins 頁 <span class="status ok">已在新服務實測</span></h3>
             <ol class="compact-steps">
               <li><b>Plugins</b>（外掛管理）→ <em>Install from GitHub / Git URL</em>（從 GitHub / Git URL 安裝）→ 填 <code>WOOWTECH/hermes-paseo-plugin</code>，勾 <em>Enable after install</em>（安裝後啟用），再按 <b>Install</b>（安裝）。Dashboard 預設是英文介面，切成繁中時看括號裡的名稱。</li>
-              <li>這個方法裝的是預設分支 main 的最新版，不是固定的 rc.4。main 是 rc.4 加上只改文件的 commit，Plugins 頁的插件版本顯示 <code>0.1.5-rc.4</code>（Agent Connect 頁底部會印 rc.3，是已知的顯示錯誤）。</li>
+              <li>這個方法裝的是預設分支 main 的最新版，不是固定的 rc.4。2026-12-23 起 main 是 <code>0.1.5-rc.5</code>（Plugins 頁與 Agent Connect 頁底部都顯示 rc.5；rc.4 頁底印 rc.3 的顯示錯誤已修）。runtime 和 rc.4 相同，配對流程不變；rc.5 的差異見 README。</li>
               <li>12-21 在新服務上實測：沒有勾 Force 就裝好並啟用，只附一則「來源不在 Hermes 官方目錄、未經審核」的提醒。實測是用腳本呼叫這個按鈕背後的同一個安裝 API，畫面上的文字以實際看到的為準。</li>
               <li>如果畫面出現安全掃描的 caution 確認：先核對來源確實是 <code>WOOWTECH/hermes-paseo-plugin</code>，才在<strong>這次全新安裝</strong>勾 <em>Force reinstall</em>（強制重新安裝）確認後再按 Install。已安裝的插件不要用 Force reinstall 更新。不要關掉全域掃描。</li>
               <li>裝好以後重新整理，打開 Agent Connect 頁。第一次會自動準備 Paseo 執行環境，可能要幾分鐘，等到「服務已就緒」。如果一直沒有開始，按 <b>重新啟動／重試</b>。</li>

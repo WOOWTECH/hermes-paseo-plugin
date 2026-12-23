@@ -16,6 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PRIMARY = 'http://192.0.2.40:8080'
 INGRESS = 'https://ha.example:8123'
 SETTING = 'HERMES_PASEO_INGRESS_ORIGIN'
+PROOF_SETTING = 'HERMES_PASEO_INGRESS_PROOF_FILE'
+PROOF_HEADER = 'x-forwarded-woow-ingress-proof'
+# A plain-http HA sidebar: no Fetch Metadata, and its Origin is HA's own, which the
+# operator has not named in paseo_ingress_url.
+SIDEBAR = 'http://homeassistant.local:8123'
 INVALID = (
     '', ' ', '*', 'null', 'ha.example:8123', '//ha.example', 'ftp://ha.example',
     'https://', 'https://*.example', 'https://ha.*', 'https://user@ha.example',
@@ -65,7 +70,8 @@ class OriginSyntaxTests(unittest.TestCase):
                 self.assertEqual(host.origin(value), expected)
 
 
-class IngressRouteTests(unittest.TestCase):
+class IngressHarness:
+    """Real plugin router and host adapter behind a stand-in native auth gate."""
     plugin_prefix = '/api/plugins/hermes-paseo'
     disable = '/api/dashboard/agent-plugins/hermes-paseo/disable'
     remove = '/api/dashboard/agent-plugins/hermes-paseo'
@@ -88,6 +94,7 @@ class IngressRouteTests(unittest.TestCase):
         self.addCleanup(patch.stopall)
         patch.dict(os.environ).start()
         os.environ.pop(SETTING, None)
+        os.environ.pop(PROOF_SETTING, None)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.runtime = bridge.Bridge(home=Path(temp.name))
@@ -144,6 +151,14 @@ class IngressRouteTests(unittest.TestCase):
             operation.assert_not_called()
         self.assertEqual(self.order, [])
 
+    close_routes = ('/stop', '/api/dashboard/agent-plugins/hermes-paseo/disable',
+                    '/api/dashboard/agent-plugins/hermes-paseo')
+
+    def is_close(self, route):
+        return route[0] != 'GET' and any(route[1].endswith(path) for path in self.close_routes)
+
+
+class IngressRouteTests(IngressHarness, unittest.TestCase):
     def test_lan_and_ingress_work_without_replacing_private_primary(self):
         os.environ[SETTING] = INGRESS
         origin_file = self.runtime.state_dir / 'dashboard-origin.json'
@@ -161,13 +176,76 @@ class IngressRouteTests(unittest.TestCase):
         self.assertEqual((origin_file.read_bytes(), origin_file.stat()), before)
 
     def test_ingress_is_optional_and_cannot_be_supplied_by_forwarded_headers(self):
-        headers = {**self.headers, 'origin': INGRESS,
-                   'forwarded': 'proto=https;host=ha.example:8123',
-                   'x-forwarded-host': 'ha.example:8123', 'x-forwarded-proto': 'https',
-                   'x-ingress-path': '/api/hassio_ingress/test'}
+        forwarded = {'origin': INGRESS,
+                     'forwarded': 'proto=https;host=ha.example:8123',
+                     'x-forwarded-host': 'ha.example:8123', 'x-forwarded-proto': 'https',
+                     'x-ingress-path': '/api/hassio_ingress/test'}
+        # Without browser-attested metadata (plain http sends none; a lone
+        # Sec-Fetch-Site is not what a browser sends) every route, including the
+        # close direction, still needs the exact configured origin.
+        for metadata in ({}, {'sec-fetch-site': 'same-origin'}):
+            headers = {'x-test-session': 'valid', **forwarded, **metadata}
+            for route in self.routes:
+                with self.subTest(metadata=metadata, route=route[:2]):
+                    self.assertEqual(self.request(route, headers).status_code, 403)
+        self.assert_no_actions()
+
+    def test_unconfigured_ingress_entry_can_turn_the_plugin_off_but_not_on(self):
+        # rc.4 refused stop, disable and delete here too, so a member could install the
+        # plugin from HA Ingress (core install only needs a login) but never stop or
+        # remove it. A browser-attested same-origin fetch now turns it off; pairing,
+        # start, config, relay, acceptance and reload keep the exact origin.
+        headers = {**self.headers, 'origin': INGRESS, 'sec-fetch-mode': 'cors',
+                   'x-forwarded-host': 'ha.example:8123', 'x-forwarded-proto': 'https'}
         for route in self.routes:
             with self.subTest(route=route[:2]):
-                self.assertEqual(self.request(route, headers).status_code, 403)
+                response = self.request(route, headers)
+                if self.is_close(route):
+                    self.assertEqual(response.status_code, 200, response.text)
+                else:
+                    self.assertEqual(response.status_code, 403, response.text)
+        self.assertEqual(self.order, ['stopped', 'disabled', 'recorded', 'stopped', 'removed', 'recorded'])
+        self.assertEqual([call.args[0] for call in self.runtime.call.call_args_list], ['stop'])
+        for operation in (self.runtime.status, self.runtime.start, self.runtime.start_acceptance,
+                          self.runtime.acceptance_status, self.signaler):
+            operation.assert_not_called()
+
+    def test_pairing_stays_exact_origin_even_with_attested_metadata(self):
+        pair = ('POST', self.plugin_prefix + '/pair', {})
+        attested = {**self.headers, 'sec-fetch-mode': 'cors'}
+        for origin in (INGRESS, 'http://localhost:28323', 'https://foreign.example'):
+            with self.subTest(origin=origin):
+                self.assertEqual(self.request(pair, {**attested, 'origin': origin}).status_code, 403)
+        self.runtime.call.assert_not_called()
+        self.assertEqual(self.request(pair, attested).status_code, 200)
+        os.environ[SETTING] = INGRESS
+        self.assertEqual(self.request(pair, {**attested, 'origin': INGRESS}).status_code, 200)
+
+    def test_close_direction_without_fetch_metadata_needs_the_exact_origin(self):
+        # Plain-http entries send no Fetch Metadata. A same-site page on another port of
+        # the same host can send a body-less POST with the Lax session cookie and no
+        # preflight, so the exact comparison is the only thing that refuses it (the
+        # same-host sibling ports are in test_dashboard_control.CloseDirectionOriginTests).
+        close = [route for route in self.routes if self.is_close(route)]
+        for origin in ('http://homeassistant.local:8123', 'http://homeassistant.local:9119',
+                       'http://homeassistant.local', INGRESS, 'https://foreign.example:8080'):
+            for route in close:
+                with self.subTest(origin=origin, route=route[:2]):
+                    self.assertEqual(self.request(route, {'x-test-session': 'valid', 'origin': origin}).status_code, 403)
+        self.assert_no_actions()
+        for route in close:
+            with self.subTest(route=route[:2]):
+                self.assertEqual(self.request(route, {'x-test-session': 'valid', 'origin': PRIMARY}).status_code, 200)
+        self.assertEqual(self.order, ['stopped', 'disabled', 'recorded', 'stopped', 'removed', 'recorded'])
+
+    def test_cross_site_and_same_site_metadata_stay_denied_on_the_close_direction(self):
+        close = [route for route in self.routes if self.is_close(route)]
+        for origin in (PRIMARY, INGRESS):
+            for site in ('cross-site', 'same-site'):
+                for route in close:
+                    with self.subTest(origin=origin, site=site, route=route[:2]):
+                        headers = {**self.headers, 'origin': origin, 'sec-fetch-site': site, 'sec-fetch-mode': 'cors'}
+                        self.assertEqual(self.request(route, headers).status_code, 403)
         self.assert_no_actions()
 
     def test_foreign_and_malformed_request_origins_never_dispatch(self):
@@ -198,6 +276,27 @@ class IngressRouteTests(unittest.TestCase):
                                            if value is not None}
                         self.assertEqual(self.request(route, request_headers).status_code, status)
         self.assert_no_actions()
+
+    def test_attested_metadata_never_accepts_a_malformed_origin_on_the_close_direction(self):
+        close = [route for route in self.routes if self.is_close(route)]
+        for origin in ('', 'null', INGRESS + '/', 'https://@ha.example:8123', 'https://ha.example:8123?',
+                       'https://ha.example:8123#x', 'ftp://ha.example', 'https://ha.example:0'):
+            for route in close:
+                with self.subTest(origin=origin, route=route[:2]):
+                    headers = {**self.headers, 'origin': origin, 'sec-fetch-mode': 'cors'}
+                    self.assertEqual(self.request(route, headers).status_code, 403)
+        self.assert_no_actions()
+
+    def test_status_lists_the_exact_origins_so_the_page_can_warn_before_pairing(self):
+        route = ('GET', self.plugin_prefix + '/status', None)
+        headers = {'x-test-session': 'valid', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors'}
+        self.assertEqual(self.request(route, headers).json()['allowedOrigins'], [PRIMARY])
+        os.environ[SETTING] = INGRESS
+        self.assertEqual(self.request(route, headers).json()['allowedOrigins'], [PRIMARY, INGRESS])
+        # The list is for display only: being told it never makes an origin acceptable.
+        del os.environ[SETTING]
+        self.assertEqual(self.request(('POST', self.plugin_prefix + '/pair', {}),
+                                      {**headers, 'origin': INGRESS}).status_code, 403)
 
     def test_malformed_env_fails_closed_even_without_origin(self):
         for value in INVALID:
@@ -293,3 +392,218 @@ class IngressRouteTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class IngressProofTests(IngressHarness, unittest.TestCase):
+    """HA add-on 0.1.19: nginx's Ingress server sets X-Forwarded-Woow-Ingress-Proof to a
+    per-boot secret kept in HERMES_PASEO_INGRESS_PROOF_FILE. Close direction only."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.proof_file = Path(temp.name) / 'proof'
+        self.proof = self.write_proof(os.urandom(32).hex())
+        os.environ[PROOF_SETTING] = str(self.proof_file)
+
+    def write_proof(self, value):
+        self.proof_file.write_bytes(value.encode() if isinstance(value, str) else value)
+        self.proof_file.chmod(0o600)
+        return value
+
+    def sidebar(self, **overrides):
+        headers = {'x-test-session': 'valid', 'origin': SIDEBAR,
+                   'x-forwarded-host': 'homeassistant.local:8123', 'x-forwarded-proto': 'http',
+                   PROOF_HEADER: self.proof}
+        return {key: value for key, value in {**headers, **overrides}.items() if value is not None}
+
+    def close(self):
+        return [route for route in self.routes if self.is_close(route)]
+
+    def test_plugin_uses_the_host_adapter_check_itself(self):
+        self.assertIsNotNone(api.host_control)
+        self.assertEqual(Path(api.host_control.__file__).resolve(), ROOT / 'host' / 'dashboard_control.py')
+        self.assertEqual((host.INGRESS_PROOF_HEADER, host.INGRESS_PROOF_FILE), (PROOF_HEADER, PROOF_SETTING))
+
+    def test_proof_lets_a_plain_http_sidebar_turn_the_plugin_off_but_not_on(self):
+        # The same request without the proof is refused everywhere (rc.5 alone).
+        for route in self.routes:
+            with self.subTest(proof=False, route=route[:2]):
+                self.assertEqual(self.request(route, self.sidebar(**{PROOF_HEADER: None})).status_code, 403)
+        self.assert_no_actions()
+        for route in self.routes:
+            with self.subTest(proof=True, route=route[:2]):
+                response = self.request(route, self.sidebar())
+                if self.is_close(route):
+                    self.assertEqual(response.status_code, 200, response.text)
+                else:
+                    self.assertEqual(response.status_code, 403, response.text)
+        self.assertEqual(self.order, ['stopped', 'disabled', 'recorded', 'stopped', 'removed', 'recorded'])
+        self.assertEqual([call.args[0] for call in self.runtime.call.call_args_list], ['stop'])
+        for operation in (self.runtime.status, self.runtime.start, self.runtime.start_acceptance,
+                          self.runtime.acceptance_status, self.signaler):
+            operation.assert_not_called()
+        # The page's SDK adds the default profile selector; other queries stay refused.
+        stop = ('POST', self.plugin_prefix + '/stop', {})
+        self.assertEqual(self.request(stop, self.sidebar(), '?profile=default').status_code, 200)
+        for route in self.close():
+            with self.subTest(route=route[:2]):
+                self.assertEqual(self.request(route, self.sidebar(), '?profile=other').status_code, 400)
+
+    def test_proof_must_equal_the_current_secret(self):
+        for supplied in ('', ' ', self.proof.upper(), self.proof[:-1], self.proof + '0',
+                         self.proof + ' ', os.urandom(32).hex(), self.proof[:32]):
+            for route in self.close():
+                with self.subTest(supplied=supplied, route=route[:2]):
+                    self.assertEqual(self.request(route, self.sidebar(**{PROOF_HEADER: supplied})).status_code, 403)
+        self.assert_no_actions()
+
+    def test_a_missing_or_malformed_proof_file_never_proves_anything(self):
+        for content in (self.proof + '\n', self.proof.upper(), self.proof[:63], '', 'z' * 64, self.proof * 2):
+            self.write_proof(content)
+            for route in self.close():
+                with self.subTest(content=content[:8] + '...' + str(len(content)), route=route[:2]):
+                    self.assertEqual(self.request(route, self.sidebar(**{PROOF_HEADER: content.strip()})).status_code, 403)
+        self.proof_file.unlink()
+        for route in self.close():
+            with self.subTest(missing=True, route=route[:2]):
+                self.assertEqual(self.request(route, self.sidebar()).status_code, 403)
+        self.assert_no_actions()
+
+    def test_duplicate_proof_header_is_refused_where_the_proof_file_is_configured(self):
+        for second in (self.proof, os.urandom(32).hex()):
+            headers = list(self.sidebar().items()) + [(PROOF_HEADER, second)]
+            for route in self.close():
+                with self.subTest(second=second == self.proof, route=route[:2]):
+                    response = self.request(route, headers)
+                    self.assertEqual(response.status_code, 400, response.text)
+                    self.assertIn('INVALID_REQUEST', response.text)
+        # Even when the browser also attests same-origin, which alone would be accepted.
+        attested = {**self.headers, 'origin': INGRESS, 'sec-fetch-mode': 'cors'}
+        for route in self.close():
+            with self.subTest(attested=True, route=route[:2]):
+                self.assertEqual(self.request(route, list(attested.items()) + [(PROOF_HEADER, 'a'), (PROOF_HEADER, 'b')]).status_code, 400)
+        # Next to a valid proof, the forwarded origin must be unambiguous too.
+        for name, value in (('x-forwarded-host', 'other.example'), ('x-forwarded-proto', 'https')):
+            for route in self.close():
+                with self.subTest(duplicate=name, route=route[:2]):
+                    self.assertEqual(self.request(route, list(self.sidebar().items()) + [(name, value)]).status_code, 400)
+        self.assert_no_actions()
+
+    def test_without_the_proof_file_variable_nothing_changes(self):
+        del os.environ[PROOF_SETTING]
+        for route in self.close():
+            with self.subTest(route=route[:2]):
+                self.assertEqual(self.request(route, self.sidebar()).status_code, 403)
+                duplicated = list(self.sidebar().items()) + [(PROOF_HEADER, self.proof)]
+                self.assertEqual(self.request(route, duplicated).status_code, 403)
+        self.assert_no_actions()
+        # rc.5 behaviour, duplicated proof header included: an exact origin still works.
+        exact = list({'x-test-session': 'valid', 'origin': PRIMARY}.items()) + [(PROOF_HEADER, 'a'), (PROOF_HEADER, 'b')]
+        for route in self.close():
+            with self.subTest(exact=True, route=route[:2]):
+                self.assertEqual(self.request(route, exact).status_code, 200)
+        self.assertEqual(self.order, ['stopped', 'disabled', 'recorded', 'stopped', 'removed', 'recorded'])
+        os.environ[PROOF_SETTING] = ''
+        for route in self.close():
+            with self.subTest(empty_setting=True, route=route[:2]):
+                self.assertEqual(self.request(route, self.sidebar()).status_code, 403)
+
+    def test_plugin_without_the_host_file_keeps_the_rule_without_the_proof(self):
+        stop = ('POST', self.plugin_prefix + '/stop', {})
+        with patch.object(api, 'host_control', None):
+            self.assertEqual(self.request(stop, self.sidebar()).status_code, 403)
+        self.runtime.call.assert_not_called()
+        self.assertEqual(self.request(stop, self.sidebar()).status_code, 200)
+
+    def test_origin_must_equal_the_forwarded_proto_and_host(self):
+        for overrides in ({'x-forwarded-host': 'homeassistant.local:9119'},
+                          {'x-forwarded-host': 'homeassistant.local'},
+                          {'x-forwarded-proto': 'https'}, {'x-forwarded-proto': 'HTTP'},
+                          {'x-forwarded-proto': 'ws'}, {'x-forwarded-host': None},
+                          {'x-forwarded-proto': None}, {'x-forwarded-host': ''},
+                          {'x-forwarded-host': 'user@homeassistant.local:8123'},
+                          {'x-forwarded-host': 'homeassistant.local:8123/path'},
+                          {'x-forwarded-host': 'homeassistant.local:8123, other.example'},
+                          {'origin': 'http://homeassistant.local:8080'},
+                          {'origin': 'http://homeassistant.local'},
+                          {'origin': 'https://homeassistant.local:8123'},
+                          {'origin': 'null'}, {'origin': SIDEBAR + '/'}, {'origin': None},
+                          # Two unusable values never compare equal.
+                          {'origin': None, 'x-forwarded-host': 'user@homeassistant.local:8123'},
+                          {'origin': 'null', 'x-forwarded-host': 'bad host'}):
+            for route in self.close():
+                with self.subTest(overrides=overrides, route=route[:2]):
+                    self.assertEqual(self.request(route, self.sidebar(**overrides)).status_code, 403)
+        self.assert_no_actions()
+        # Default ports compare as origins do.
+        stop = ('POST', self.plugin_prefix + '/stop', {})
+        headers = self.sidebar(origin='http://homeassistant.local', **{'x-forwarded-host': 'homeassistant.local:80'})
+        self.assertEqual(self.request(stop, headers).status_code, 200)
+
+    def test_proof_does_not_override_fetch_metadata_or_the_session(self):
+        for overrides, status in (({'sec-fetch-site': 'cross-site'}, 403), ({'sec-fetch-site': 'same-site'}, 403),
+                                  ({'sec-fetch-site': 'none'}, 403),
+                                  ({'sec-fetch-site': 'none', 'sec-fetch-mode': 'cors'}, 403),
+                                  ({'sec-fetch-mode': 'navigate'}, 403), ({'sec-fetch-mode': 'no-cors'}, 403),
+                                  ({'x-test-session': None}, 401)):
+            for route in self.close():
+                with self.subTest(overrides=overrides, route=route[:2]):
+                    self.assertEqual(self.request(route, self.sidebar(**overrides)).status_code, status)
+        self.assert_no_actions()
+        # A trustworthy sidebar sends same-origin metadata with the proof: still accepted.
+        stop = ('POST', self.plugin_prefix + '/stop', {})
+        headers = self.sidebar(**{'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors'})
+        self.assertEqual(self.request(stop, headers).status_code, 200)
+
+    def test_shared_check_on_its_own(self):
+        # Callers refuse navigate/no-cors before asking; the shared check refuses them too,
+        # so a future caller cannot inherit a weaker rule.
+        from starlette.requests import Request
+        def ask(**overrides):
+            headers = [(key.encode(), value.encode()) for key, value in self.sidebar(**overrides).items()]
+            return host.ingress_proof_attests(Request({'type': 'http', 'method': 'POST', 'path': '/',
+                                                       'query_string': b'', 'headers': headers}))
+        self.assertIs(ask(), True)
+        for overrides in ({'sec-fetch-mode': 'navigate'}, {'sec-fetch-mode': 'no-cors'},
+                          {'sec-fetch-site': 'none'}, {'sec-fetch-site': 'cross-site'}, {PROOF_HEADER: None}):
+            with self.subTest(overrides=overrides):
+                self.assertIs(ask(**overrides), False)
+        self.assertIs(ask(**{'sec-fetch-mode': 'cors', 'sec-fetch-site': 'same-origin'}), True)
+
+    def test_proof_cannot_hide_a_malformed_ingress_origin(self):
+        for value in ('', 'https://ha.example/', 'not a url'):
+            os.environ[SETTING] = value
+            for route in self.close():
+                with self.subTest(value=value, route=route[:2]):
+                    response = self.request(route, self.sidebar())
+                    expected = 400 if route[1].startswith(self.plugin_prefix) else 503
+                    self.assertEqual(response.status_code, expected, response.text)
+                    self.assertIn('INVALID_DASHBOARD_ORIGIN', response.text)
+        self.assert_no_actions()
+
+
+class CloseDirectionPluginGapTests(IngressHarness, unittest.TestCase):
+    """Plugin-side twins of host-only checks (mutants M3 and M7 in the rc.5 review)."""
+
+    def test_sec_fetch_site_none_is_not_browser_attestation(self):
+        # A navigation-like "none" with a cors mode is not what a same-origin fetch sends.
+        for route in self.routes:
+            if self.is_close(route):
+                with self.subTest(route=route[:2]):
+                    headers = {**self.headers, 'origin': INGRESS, 'sec-fetch-site': 'none', 'sec-fetch-mode': 'cors'}
+                    self.assertEqual(self.request(route, headers).status_code, 403)
+        self.assert_no_actions()
+
+    def test_malformed_ingress_origin_rejects_attested_close_requests(self):
+        for value in ('', ' ', 'https://ha.example/', 'https://ha.example?x=1', 'ftp://ha.example'):
+            os.environ[SETTING] = value
+            for route in self.routes:
+                if self.is_close(route):
+                    with self.subTest(value=value, route=route[:2]):
+                        headers = {**self.headers, 'origin': INGRESS, 'sec-fetch-mode': 'cors'}
+                        response = self.request(route, headers)
+                        expected = 400 if route[1].startswith(self.plugin_prefix) else 503
+                        self.assertEqual(response.status_code, expected, response.text)
+                        self.assertIn('INVALID_DASHBOARD_ORIGIN', response.text)
+        self.assert_no_actions()
