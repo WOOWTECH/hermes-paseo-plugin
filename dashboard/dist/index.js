@@ -7,7 +7,7 @@
   const { useState, useEffect } = SDK.hooks || React;
   const h = React.createElement;
   const BASE = "/api/plugins/hermes-paseo";
-  const PLUGIN_VERSION = "0.1.5-rc.5";
+  const PLUGIN_VERSION = "0.1.5-rc.6";
   // GitHub renders this Markdown page (section 5, pairing). A folder link would show a file list and the
   // illustrated docs/pairing-guide/index.html as source; that section links the guide as a folder to download and open.
   const PAIRING_GUIDE = "https://github.com/WOOWTECH/hermes-paseo-plugin/blob/main/docs/install.zh-TW.md#5-%E5%BE%9E-hermes-%E9%85%8D%E5%B0%8D%E5%88%B0-paseo";

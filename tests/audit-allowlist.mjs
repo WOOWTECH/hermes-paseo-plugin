@@ -13,18 +13,10 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const ALLOWLIST = [
-  {
-    advisory: 'GHSA-fchq-xxfc-3c5m',
-    package: 'hono',
-    expires: '2027-01-31',
-    reason:
-      'Low severity; affects only hono/aws-lambda and hono/lambda-edge Host handling. ' +
-      'Nothing in the runtime imports those adapters (hono is pulled in by @hono/node-server ' +
-      'for the MCP SDK). Fix is hono 4.13.26, which needs a new runtime revision; tracked ' +
-      'as a follow-up. Approved by the owner on 2026-12-23 for 0.1.5-rc.5.',
-  },
-];
+// 0.1.5-rc.6 moved the runtime to hono 4.13.28, so the only entry (GHSA-fchq-xxfc-3c5m,
+// owner-approved 2026-12-23 for rc.5, expiring 2027-01-31) was removed: the runtime audit
+// must now pass with no exception at all. The mechanism stays for future owner-approved entries.
+export const ALLOWLIST = [];
 
 const advisoryId = (via) => {
   const url = typeof via.url === 'string' ? via.url : '';

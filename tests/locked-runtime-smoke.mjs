@@ -12,7 +12,7 @@ import {createHash} from 'node:crypto';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../runtime');
 const require=createRequire(path.join(root,'package.json'));
 const lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json')));
-for(const [name,version] of Object.entries({'@getpaseo/cli':'0.11.2','@getpaseo/server':'0.11.2','cross-spawn':'7.1.1','semver':'7.8.6','ws':'8.23.0'})) {
+for(const [name,version] of Object.entries({'@getpaseo/cli':'0.11.2','@getpaseo/server':'0.11.2','cross-spawn':'7.1.1','semver':'7.8.6','ws':'8.23.0','hono':'4.13.28','@hono/node-server':'2.1.13'})) {
  assert.equal(JSON.parse(fs.readFileSync(path.join(root,'node_modules',name,'package.json'))).version,version);
  assert.equal(lock.packages['node_modules/'+name].version,version);
 }
@@ -43,6 +43,19 @@ try {
  await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
 }
 console.log('ws loopback verified');
+// hono 4.13.28 / @hono/node-server 2.1.13 (GHSA-fchq-xxfc-3c5m and later fixes): loopback only.
+{
+ const {Hono}=require('hono');const {serve}=require('@hono/node-server');
+ const app=new Hono();app.get('/fixture',c=>c.json({ok:true}));
+ const http=serve({fetch:app.fetch,hostname:'127.0.0.1',port:0});
+ try {
+  if(!http.listening)await once(http,'listening');
+  const base='http://127.0.0.1:'+http.address().port;
+  const got=await fetch(base+'/fixture');assert.equal(got.status,200);assert.deepEqual(await got.json(),{ok:true});
+  const head=await fetch(base+'/fixture',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
+ } finally {await new Promise(resolve=>http.close(()=>resolve()));}
+}
+console.log('hono node-server loopback verified');
 const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'hermes-locked-runtime-'));
 try {
  const relative='node_modules/@getpaseo/server/dist/server/server/websocket-server.js';
@@ -53,4 +66,4 @@ try {
  assert.ok(patched.includes('brand: agentConnectBrand,'));
  assert.equal(fs.readFileSync(path.join(root,relative)).equals(bytes),true);
 } finally {fs.rmSync(fixture,{recursive:true,force:true});}
-console.log('Locked Paseo 0.11.2: CLI, control imports, cross-spawn literal arguments, semver, ws loopback, exact brand patch passed. No daemon, pairing, relay or model calls.');
+console.log('Locked Paseo 0.11.2: CLI, control imports, cross-spawn literal arguments, semver, ws loopback, hono node-server loopback, exact brand patch passed. No daemon, pairing, relay or model calls.');

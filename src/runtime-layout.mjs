@@ -12,13 +12,14 @@ export const LEGACY_PASEO_VERSION='0.11.2';
 const template=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../runtime');
 const lock=fs.readFileSync(path.join(template,'package-lock.json'));
 const lockSha256=createHash('sha256').update(lock).digest('hex');
-export const RUNTIME_REVISION=PASEO_VERSION+'-r4-'+lockSha256.slice(0,12);
+export const RUNTIME_REVISION=PASEO_VERSION+'-r5-'+lockSha256.slice(0,12);
 export const runtimeDirectory=loc=>path.join(loc.runtimeDir,'releases',RUNTIME_REVISION);
 const RECEIPT='.hermes-paseo-runtime.json';
 const MANAGED_NAME='hermes-paseo-managed-runtime';
 // Control compatibility only: these releases are never installed or started again. Frozen
-// lockfiles of 0.1.5-rc.2/rc.3 (r3), 0.1.4-rc.1 through rc.9 (r2), and 0.1.2-0.1.3 (r1).
+// lockfiles of 0.1.5-rc.4/rc.5 (r4), 0.1.5-rc.2/rc.3 (r3), 0.1.4-rc.1 through rc.9 (r2), and 0.1.2-0.1.3 (r1).
 export const PRIOR_RELEASES=Object.freeze([
+ {generation:'r4',lockSha256:'6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380'},
  {generation:'r3',lockSha256:'523d451cc096c7ded2e8a92c3107021d48fc6768cdfc543e94b68a134649f240'},
  {generation:'r2',lockSha256:'71709cd7872f99ead132636d960ffa34e9cfa2eff23e5e21a08eea38045c3bd4'},
  {generation:'r1',lockSha256:'55efbfec4437453358be3a5315ad374360ad0944e935c9fa4a5be2542d11d4eb'},
@@ -54,7 +55,7 @@ export function priorRuntimeDirectory(loc,revision) {
   return root;
  } catch {return null;}
 }
-/** Called under the runtime lock only after the new daemon is reachable. Keep r3 and r2 for rollback,
+/** Called under the runtime lock only after the new daemon is reachable. Keep r4, r3 and r2 for rollback,
  * even on low disk: lack of space is reported before installation, never solved by deleting it.
  * Exact receipts, ownership and a complete process scan gate deletion; unknown/future paths stay. */
 export function pruneUnusedPriorReleases(loc) {
