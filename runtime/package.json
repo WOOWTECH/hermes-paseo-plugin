@@ -1,6 +1,6 @@
 {
   "name": "hermes-paseo-managed-runtime",
-  "version": "0.11.2-r4",
+  "version": "0.11.2-r5",
   "private": true,
   "dependencies": {
     "@getpaseo/cli": "0.11.2"
@@ -15,8 +15,8 @@
     "@ai-sdk/provider-utils": "3.0.28",
     "ai": "5.0.207",
     "uuid": "11.1.1",
-    "hono": "4.13.16",
-    "@hono/node-server": "2.1.6",
+    "hono": "4.13.28",
+    "@hono/node-server": "2.1.13",
     "cross-spawn": "7.1.1",
     "semver": "7.8.6",
     "ws": "8.23.0"

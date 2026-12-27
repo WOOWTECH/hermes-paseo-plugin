@@ -1,4 +1,42 @@
-# 0.1.5-rc.4: locked runtime refresh
+# 0.1.5-rc.6: locked runtime refresh (hono)
+
+Candidate, not released. Paseo CLI/server stay at 0.11.2. The runtime becomes
+`0.11.2-r5-fbfb05455059`, prepared alongside existing releases. Only two
+dependency packages change from rc.4/rc.5 (r4):
+
+| Package | Previous | 0.1.5-rc.6 |
+| --- | --- | --- |
+| hono | 4.13.16 | 4.13.28 |
+| @hono/node-server | 2.1.6 | 2.1.13 |
+
+Why these versions: hono 4.13.26 fixes GHSA-fchq-xxfc-3c5m (the advisory the
+rc.5 audit allowlist tolerated until 2027-01-31). hono 4.13.27/4.13.28 and
+@hono/node-server 2.1.13 also fix advisories already published in the upstream
+repositories (for example GHSA-mw99-gmf7-9h45, GHSA-4g8q-x826-x59j,
+GHSA-9p9w-j23h-x3px, GHSA-2qhq-466j-6xf6) that `npm audit` had not listed on
+2026-12-27; once listed they would fail the locked audit of r4. The runtime
+allowlist in `tests/audit-allowlist.mjs` is now empty.
+
+The lock was regenerated with a lock-only `npm install` after changing only the
+two overrides and the root version (`0.11.2-r4` to `0.11.2-r5`); no other
+package entry changed. `npm ci --omit=dev` installs it without force or an
+audit bypass.
+
+| File | SHA-256 |
+| --- | --- |
+| runtime/package.json | `6520125eede835611b0bef1fac5a1c01e5c39b0ad0d6c595ba7365c8c01dfd45` |
+| runtime/package-lock.json | `fbfb054550590e629cb13dbf80aa98002d6bb674bf612687b0da9e2df5a4d8d7` |
+
+`host/` is unchanged from rc.5 (`host/dashboard_control.py` stays
+`10a3e345...`). Consumers must still review this new runtime pair together with
+the canonical host adapter bytes; an approved r4 pair presented as rc.6 must be
+rejected. r4 (`6ed7631fdc1b...`) joins `PRIOR_RELEASES`: an rc.4/rc.5 daemon is
+stopped by its own r4 modules, and r4, r3 and r2 are kept for rollback (budget
+disk for r5 plus the retained releases). New regression tests:
+`tests/security-refresh.test.mjs` (r4 control through r5 preparation, forged r4
+receipt refused) and a hono/node-server loopback in `tests/locked-runtime-smoke.mjs`.
+
+## 0.1.5-rc.4: locked runtime refresh (previous)
 
 This reviewed version retains Paseo CLI/server 0.11.2 and the Hermes ACP provider.
 It prepares runtime `0.11.2-r4-6ed7631fdc1b` alongside existing releases. Only

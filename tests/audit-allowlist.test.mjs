@@ -14,9 +14,17 @@ const adv = (id, name, severity = 'low') => ({
 });
 const report = (vulns) => ({ auditReportVersion: 2, vulnerabilities: vulns });
 const HONO = { severity: 'low', via: [adv('GHSA-fchq-xxfc-3c5m', 'hono')], effects: [] };
+// The production list is empty since rc.6; judge() is exercised against this fixture entry.
+const FIXTURE = [{ advisory: 'GHSA-fchq-xxfc-3c5m', package: 'hono', expires: '2027-01-31', reason: 'fixture entry shaped like the retired rc.5 exemption' }];
+const judgeFixture = (rep, day) => judge(rep, day, FIXTURE);
+
+test('rc.6 runtime audit needs no exception: the production allowlist is empty', () => {
+  assert.deepEqual(ALLOWLIST, []);
+  assert.equal(judge(report({ hono: HONO }), '2026-12-27').ok, false, 'the retired hono exemption no longer applies');
+});
 
 test('allowlist entries are narrow and expiring', () => {
-  for (const e of ALLOWLIST) {
+  for (const e of [...ALLOWLIST, ...FIXTURE]) {
     assert.match(e.advisory, /^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$/);
     assert.match(e.expires, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(e.package && e.reason.length > 40);
@@ -25,36 +33,36 @@ test('allowlist entries are narrow and expiring', () => {
 });
 
 test('the approved hono advisory passes before expiry', () => {
-  const r = judge(report({ hono: HONO }), '2026-12-23');
+  const r = judgeFixture(report({ hono: HONO }), '2026-12-23');
   assert.equal(r.ok, true);
   assert.equal(r.allowed.length, 1);
 });
 
 test('the same advisory fails after expiry', () => {
-  const r = judge(report({ hono: HONO }), '2027-02-01');
+  const r = judgeFixture(report({ hono: HONO }), '2027-02-01');
   assert.equal(r.ok, false);
   assert.match(r.blocking[0], /hono/);
 });
 
 test('packages that only inherit the allowed advisory pass', () => {
-  const r = judge(report({ hono: HONO, '@hono/node-server': { severity: 'low', via: ['hono'] } }), '2026-12-23');
+  const r = judgeFixture(report({ hono: HONO, '@hono/node-server': { severity: 'low', via: ['hono'] } }), '2026-12-23');
   assert.equal(r.ok, true);
 });
 
 test('any other advisory on hono still fails', () => {
-  const r = judge(report({
+  const r = judgeFixture(report({
     hono: { severity: 'moderate', via: [adv('GHSA-fchq-xxfc-3c5m', 'hono'), adv('GHSA-aaaa-bbbb-cccc', 'hono', 'moderate')] },
   }), '2026-12-23');
   assert.equal(r.ok, false);
 });
 
 test('the allowed id on a different package fails', () => {
-  const r = judge(report({ express: { severity: 'low', via: [adv('GHSA-fchq-xxfc-3c5m', 'express')] } }), '2026-12-23');
+  const r = judgeFixture(report({ express: { severity: 'low', via: [adv('GHSA-fchq-xxfc-3c5m', 'express')] } }), '2026-12-23');
   assert.equal(r.ok, false);
 });
 
 test('an unrelated package and its dependants fail', () => {
-  const r = judge(report({
+  const r = judgeFixture(report({
     hono: HONO,
     qs: { severity: 'high', via: [adv('GHSA-zzzz-yyyy-xxxx', 'qs', 'high')] },
     express: { severity: 'high', via: ['qs'] },
@@ -64,7 +72,7 @@ test('an unrelated package and its dependants fail', () => {
 });
 
 test('a clean report passes and a malformed one fails', () => {
-  assert.equal(judge(report({}), '2026-12-23').ok, true);
+  assert.equal(judgeFixture(report({}), '2026-12-23').ok, true);
   assert.equal(judge({}, '2026-12-23').ok, false);
   assert.equal(judge({ auditReportVersion: 2, vulnerabilities: [] }, '2026-12-23').ok, false);
   assert.equal(judge({ auditReportVersion: 1, vulnerabilities: {} }, '2026-12-23').ok, false);

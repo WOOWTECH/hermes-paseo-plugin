@@ -47,7 +47,7 @@ test('unknown, unrecorded and forged-receipt daemon revisions never fall back to
 test('a matching process title and version cannot authorize a different supervisor revision',async t=>{
  const f=fixture();t.after(()=>f.close());const loc=ownedHome();
  seedCurrentRelease(loc,{modules:lifecycleModules('current')});seedPriorRelease(loc,{modules:lifecycleModules('prior')});
- const {child}=await fakeSupervisor(f,loc.paseoHome,{HERMES_PASEO_RUNTIME_REVISION:'0.11.2-r4-future'});
+ const {child}=await fakeSupervisor(f,loc.paseoHome,{HERMES_PASEO_RUNTIME_REVISION:'0.11.2-r5-future'});
  await assert.rejects(createChat({provider:'codex',message:'hello',cwd:f.dir}),{code:'DAEMON_NOT_OWNED'});
  assert.ok(processIdentity(child.pid));
 });
@@ -64,7 +64,7 @@ test('receipts, version files and release parents cannot be links; matching vers
 test('pruning retains r2 and unknown/future/link directories; any same-UID user of r1 prevents deletion',async t=>{
  const f=fixture();t.after(()=>f.close());const loc=ownedHome();
  const r1=seedPriorRelease(loc,{generation:'r1'}),r2=seedPriorRelease(loc);
- const future=path.join(loc.runtimeDir,'releases','0.11.2-r4-future');fs.mkdirSync(future);
+ const future=path.join(loc.runtimeDir,'releases','0.11.2-r5-future');fs.mkdirSync(future);
  const unknown=path.join(loc.runtimeDir,'releases','foreign');fs.mkdirSync(unknown);
  const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{cwd:r1.root,stdio:'ignore',env:{...process.env,HERMES_PASEO_RUNTIME_REVISION:R1}});f.children.push(child);
  assert.equal(runtimeInUse(r1.root,R1),true);assert.deepEqual(pruneUnusedPriorReleases(loc),[]);
