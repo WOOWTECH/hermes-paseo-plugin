@@ -1,4 +1,36 @@
-# 0.1.5-rc.6: locked runtime refresh (hono)
+# 0.1.5-rc.7: locked runtime refresh (ws)
+
+Candidate, not released. Paseo CLI/server stay at 0.11.2. The runtime becomes
+`0.11.2-r6-5f7513d7a894`, prepared alongside existing releases. Only one
+dependency package changes from rc.6 (r5):
+
+| Package | Previous | 0.1.5-rc.7 |
+| --- | --- | --- |
+| ws | 8.23.0 | 8.23.4 |
+
+Why: on 2026-12-31 `npm audit` lists four high-severity ws DoS advisories for
+8.23.0 (GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr fixed in 8.23.2,
+GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 fixed in 8.23.4), so the locked
+zero-findings audit of r5 fails and the consumer update recipes stop before
+stopping the old daemon. The runtime allowlist stays empty.
+
+Only the `ws` override and the root version (`0.11.2-r5` to `0.11.2-r6`)
+change; in the lock only the root version and the `node_modules/ws` entry
+(version, resolved, integrity) change. A lock-only `npm install` reproduces the
+same bytes. `npm ci --omit=dev` installs it without force or an audit bypass.
+
+| File | SHA-256 |
+| --- | --- |
+| runtime/package.json | `9d619f25c54e32f3af39f8c25e5ec2313de4010376fcd61557fc0bd1803b773c` |
+| runtime/package-lock.json | `5f7513d7a894d2acdebbd6086df3ec9087f6ca69588c908af3914002a710ecad` |
+
+`host/` is unchanged from rc.5/rc.6. r5 (`fbfb05455059...`) joins
+`PRIOR_RELEASES`: an rc.6 daemon is stopped by its own r5 modules, and r5, r4,
+r3 and r2 are kept for rollback (budget disk for r6 plus the retained
+releases). New regression tests in `tests/security-refresh.test.mjs` (r5
+control through r6 preparation, forged r5 receipt refused).
+
+## 0.1.5-rc.6: locked runtime refresh (hono, previous)
 
 Candidate, not released. Paseo CLI/server stay at 0.11.2. The runtime becomes
 `0.11.2-r5-fbfb05455059`, prepared alongside existing releases. Only two

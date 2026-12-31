@@ -1,6 +1,6 @@
 # Hermes Agent Connect
 
-Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.6**（候選，尚未發布）。
+Hermes Agent / Web 插件：啟用後準備固定 Paseo runtime，在受保護的插件頁完成官方加密 relay 配對（可選 Paseo、Woowtech Smart 或 Apporo Smart），於所選的網頁 App 選取 Hermes ACP 模型並建立及接續對話。本版 **0.1.5-rc.7**（候選，尚未發布）。
 
 公開 repo：<https://github.com/WOOWTECH/hermes-paseo-plugin>。下載不需要 GitHub 帳號或 token。
 
@@ -18,6 +18,8 @@ Gitea 原始碼鏡像：<https://git-prod.woowtech.io/mirror/hermes-paseo-plugin
 其他情況照舊：沒有 Fetch Metadata 也沒有證明的請求（純 http）要精確比對允許清單，允許清單是空的時一律拒絕。原生 Disable／Delete 不再要求一定要有 Fetch Metadata，所以純 http 入口在 `paseo_ingress_url` 填對、或用自動推出的 `http://<IP>:9119` 時，也能停用、移除。**HA add-on 0.1.18 以前**，純 http 的 HA 側欄要先在「Woow Hermes Agent 設定 → `paseo_ingress_url`」填瀏覽器網址：插件 `/stop` 跟著插件生效，原生 Disable／Delete 則要等 add-on 內附的轉接層換成 rc.5 版。Agent Connect 頁會在配對前比對 `/status` 新增的 `allowedOrigins` 與網址列；入口不在清單時先提示要在「Woow Hermes Agent 設定 → `paseo_ingress_url`」（Podman：`HERMES_PASEO_EXTRA_ORIGIN`）填哪個網址，並提供複製按鈕。頁面的版本字樣改為 rc.5，教學按鈕改開 GitHub 會顯示成網頁的[安裝文件配對一節](docs/install.zh-TW.md#5-從-hermes-配對到-paseo)；有截圖的 [docs/pairing-guide/](docs/pairing-guide/) 要下載整個資料夾後開 `index.html`。runtime 不變（`0.11.2-r4`）。`host/dashboard_control.py` 有改，HA add-on、Podman、k3s 與 PaaS chart 內附的副本要各自換版後，原生 Disable／Delete 的修正才會生效；`/stop` 與頁面提示跟著插件更新。
 
 rc.5 在 HAOS 測試機（HA 2026.12.2）搭配 add-on 0.1.19 實測過：純 http、非 localhost 網址、`paseo_ingress_url` 留空時，「停止服務」、原生 Disable／Delete 都成功；跨站與同站異埠的偽造請求仍被擋；配對沒有放寬（rc.5 在網址不在允許清單時直接停用配對按鈕並說明要填的網址）。還原時備份不含 runtime（add-on 0.1.19 起排除）：下次啟動會重新安裝 runtime，配對與設定保留（`tests/restore-without-runtime.test.mjs`）。
+
+**0.1.5-rc.7（候選）：runtime 相依安全更新（ws）**：只換鎖定的 `ws 8.23.0 → 8.23.4`（修 GHSA-rx28-c24h-x234、GHSA-w7p6-25gg-jppr、GHSA-8862-65x6-997w、GHSA-25qv-j4h4-x525 四個 high 等級 DoS 公告），Paseo 仍是 **0.11.2**；新 runtime 為 `0.11.2-r6-5f7513d7a894`。r5（rc.6）加進 `PRIOR_RELEASES`：rc.6 啟動的 daemon 由它自己的 r5 模組停止；保留 r5、r4、r3、r2 回滾。`host/` 沒有改，但 runtime revision 變了：各平台要各自審核新的 manifest pair 後才能改用 rc.7。
 
 **0.1.5-rc.6（候選）：runtime 相依安全更新**：只換鎖定的 `hono 4.13.16 → 4.13.28` 與 `@hono/node-server 2.1.6 → 2.1.13`，Paseo 仍是 **0.11.2**；新 runtime 為 `0.11.2-r5-fbfb05455059`。4.13.26 修了 rc.5 時放行的 [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m)，4.13.27／4.13.28 與 node-server 2.1.13 另外修了上游 repo 已公告、但 npm audit 還沒收錄的多個公告（見 [runtime 審核文件](docs/runtime-security-refresh.md)）。`tests/audit-allowlist.mjs` 的放行清單因此清空：runtime 漏洞檢查不再有任何例外。保留 r4、r3、r2 回滾；rc.4／rc.5 啟動的 daemon 仍由它自己的 r4 模組停止。`host/` 沒有改，但 runtime revision 變了：HA add-on、Podman、k3s 與 PaaS chart 要各自審核新的 manifest pair 後才能改用 rc.6。
 
