@@ -12,7 +12,7 @@ import {createHash} from 'node:crypto';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../runtime');
 const require=createRequire(path.join(root,'package.json'));
 const lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json')));
-for(const [name,version] of Object.entries({'@getpaseo/cli':'0.11.2','@getpaseo/server':'0.11.2','cross-spawn':'7.1.1','semver':'7.8.6','ws':'8.23.0','hono':'4.13.28','@hono/node-server':'2.1.13'})) {
+for(const [name,version] of Object.entries({'@getpaseo/cli':'0.11.2','@getpaseo/server':'0.11.2','cross-spawn':'7.1.1','semver':'7.8.6','ws':'8.23.4','hono':'4.13.28','@hono/node-server':'2.1.13'})) {
  assert.equal(JSON.parse(fs.readFileSync(path.join(root,'node_modules',name,'package.json'))).version,version);
  assert.equal(lock.packages['node_modules/'+name].version,version);
 }
